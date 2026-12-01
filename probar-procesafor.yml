@@ -1,0 +1,17 @@
+name: Probar procesador SYSD
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verificar:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Descargar el repositorio
+        uses: actions/checkout@v4
+
+      - name: Comprobar la cola con el procesador
+        run: python3 sysd_autonomo/procesador.py
