@@ -20,10 +20,14 @@ jobs:
       - run: python3 sysd_autonomo/funciones.py
       - run: python3 sysd_autonomo/ejecutar_cola.py
       - run: python3 sysd_autonomo/bus.py
+      - run: python3 sysd_autonomo/departamentos_ia.py
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
       - uses: actions/upload-artifact@v4
         with:
           name: resultados-sysd
           path: |
             sysd_autonomo/resultados_departamentos.json
             sysd_autonomo/bus_resultados.json
+            sysd_autonomo/resultados_ia.json
           retention-days: 3
