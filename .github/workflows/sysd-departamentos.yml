@@ -1,0 +1,13 @@
+name: SYSD diez departamentos
+on:
+  push:
+    branches: [sysd-prueba-autonoma]
+permissions:
+  contents: read
+jobs:
+  pruebas:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 sysd_autonomo/funciones.py
