@@ -19,8 +19,11 @@ jobs:
       - run: python3 sysd_autonomo/procesador.py
       - run: python3 sysd_autonomo/funciones.py
       - run: python3 sysd_autonomo/ejecutar_cola.py
+      - run: python3 sysd_autonomo/bus.py
       - uses: actions/upload-artifact@v4
         with:
           name: resultados-sysd
-          path: sysd_autonomo/resultados_departamentos.json
+          path: |
+            sysd_autonomo/resultados_departamentos.json
+            sysd_autonomo/bus_resultados.json
           retention-days: 3
