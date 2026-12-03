@@ -21,8 +21,8 @@ jobs:
           key = os.environ.get('GEMINI_API_KEY')
           if not key:
               raise SystemExit('BLOQUEADO: secreto no configurado')
-          url = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent'
-          payload = {'contents':[{'parts':[{'text':'Responde solamente SYSD_OK. Prueba ficticia de conexion.'}]}], 'generationConfig':{'maxOutputTokens':64,'thinkingConfig':{'thinkingBudget':0}}}
+          url = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent'
+          payload = {'contents':[{'parts':[{'text':'Responde solamente SYSD_OK. Prueba ficticia de conexion.'}]}], 'generationConfig':{'maxOutputTokens':256}}
           req = urllib.request.Request(url, data=json.dumps(payload).encode(), headers={'Content-Type':'application/json','x-goog-api-key':key})
           try:
               with urllib.request.urlopen(req, timeout=30) as response:
