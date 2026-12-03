@@ -1,0 +1,11 @@
+{
+  "id": "DIS-001",
+  "departamento": "DEP-04",
+  "tipo": "lona",
+  "ancho_cm": 80,
+  "alto_cm": 40,
+  "aprobada_produccion": true,
+  "publicar": false,
+  "contacto": "",
+  "nota": "Ejemplo de prueba con dimensiones provisionales; no autoriza impresión."
+}

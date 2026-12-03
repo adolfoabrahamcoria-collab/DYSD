@@ -1,0 +1,30 @@
+name: SYSD Diseño gráfico nube
+on:
+  push:
+    branches: [sysd-prueba-autonoma]
+    paths:
+      - 'sysd_autonomo/orden_diseno.json'
+      - 'sysd_autonomo/diseno_nube.py'
+      - 'sysd_autonomo/test_diseno_nube.py'
+      - 'sysd_autonomo/caso_coordinado.py'
+      - '.github/workflows/sysd-diseno-nube.yml'
+permissions:
+  contents: read
+jobs:
+  producir-borrador:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Pruebas locales sin API
+        run: python3 -m unittest discover -s sysd_autonomo -p test_diseno_nube.py -v
+      - name: Generar lona vectorial
+        run: python3 sysd_autonomo/diseno_nube.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lona-sysd-borrador
+          path: sysd_autonomo/salida_diseno/
+          if-no-files-found: error
+          retention-days: 7

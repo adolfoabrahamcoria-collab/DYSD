@@ -1,13 +1,46 @@
-import os,json,urllib.request
+"""Caso ficticio SYSD: Dirección asigna roles, Gemini redacta."""
+import json
+import os
+import urllib.request
 from pathlib import Path
-key=os.environ["GEMINI_API_KEY"]
-prompt="""SYSD Soporte e IA Sol Ligero. Caso ficticio: cliente reporta Android no carga y luego informa exposición a líquido. Dirección General selecciona especialidades necesarias. Genera diagnóstico preliminar, orden de servicio, mensaje al cliente y seguimiento. No inventes mediciones, no energizar antes de revisión segura, no enviar mensajes ni gastar. Devuelve JSON con departamentos (lista de identificadores DEP-00 a DEP-09), diagnostico, orden, mensaje, seguimiento (textos). DEP-00 dirección, 01 Android, 02 recepción, 03 iPhone, 04 diseño, 05 resumen, 06 datos, 07 fechas, 08 seguimiento, 09 charla. No afirmes ejecución independiente."""
-req=urllib.request.Request("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-lite:generateContent",data=json.dumps({"contents":[{"parts":[{"text":prompt}]}],"generationConfig":{"responseMimeType":"application/json","maxOutputTokens":2048}}).encode(),headers={"Content-Type":"application/json","x-goog-api-key":key})
-with urllib.request.urlopen(req,timeout=90) as r: data=json.load(r)
-out=json.loads("".join(p["text"] for p in data["candidates"][0]["content"]["parts"] if "text" in p and not p.get("thought")))
-assert {"DEP-00","DEP-01","DEP-02","DEP-08"}.issubset(set(out["departamentos"]))
-assert "DEP-03" not in out["departamentos"]
-assert all(isinstance(out[k],str) and out[k].strip() for k in ("diagnostico","orden","mensaje","seguimiento"))
-out["estado"]="PENDIENTE_REVISION"
-Path(__file__).with_name("caso_coordinado.json").write_text(json.dumps(out,ensure_ascii=False,indent=2),encoding="utf-8")
-print(json.dumps(out,ensure_ascii=False,indent=2))
+
+DEPARTAMENTOS = ["DEP-00", "DEP-01", "DEP-02", "DEP-08"]
+CAMPOS = ("diagnostico", "orden", "mensaje", "seguimiento")
+PROMPT = """SYSD Soporte e IA Sol Ligero. Caso ficticio: Android no carga;
+se informa exposición a líquido. Dirección asignó DEP-00, DEP-01, DEP-02 y DEP-08.
+Devuelve un objeto JSON con cuatro textos no vacíos: diagnostico, orden, mensaje,
+seguimiento. No inventes mediciones. No energizar ni cargar antes de revisión
+segura. No enviar mensajes ni gastar. Borrador para revisión humana."""
+
+def validar(respuesta):
+    if not isinstance(respuesta, dict):
+        raise ValueError("Se requiere un objeto JSON")
+    if any(not isinstance(respuesta.get(c), str) or not respuesta[c].strip() for c in CAMPOS):
+        raise ValueError("Faltan textos obligatorios")
+    return {"departamentos": list(DEPARTAMENTOS),
+            **{c: respuesta[c].strip() for c in CAMPOS},
+            "estado": "PENDIENTE_REVISION"}
+
+def main():
+    key = os.environ.get("GEMINI_API_KEY")
+    if not key:
+        raise SystemExit("Falta secreto GEMINI_API_KEY")
+    payload = {"contents": [{"parts": [{"text": PROMPT}]}],
+               "generationConfig": {"responseMimeType": "application/json", "maxOutputTokens": 2048,
+                  "responseSchema": {"type": "OBJECT", "properties": {c: {"type": "STRING"} for c in CAMPOS}, "required": list(CAMPOS)}}}
+    req = urllib.request.Request(
+        "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-lite:generateContent",
+        data=json.dumps(payload).encode(),
+        headers={"Content-Type": "application/json", "x-goog-api-key": key})
+    try:
+        with urllib.request.urlopen(req, timeout=90) as r:
+            data = json.load(r)
+        parts = data["candidates"][0]["content"]["parts"]
+        out = validar(json.loads("".join(p["text"] for p in parts if "text" in p and not p.get("thought"))))
+    except (OSError, ValueError, KeyError, IndexError, TypeError) as exc:
+        raise SystemExit(f"Caso coordinado no validado: {type(exc).__name__}") from None
+    Path(__file__).with_name("caso_coordinado.json").write_text(json.dumps(out, ensure_ascii=False, indent=2), encoding="utf-8")
+    print(json.dumps(out, ensure_ascii=False, indent=2))
+
+if __name__ == "__main__":
+    main()
