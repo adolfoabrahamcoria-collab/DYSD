@@ -1,0 +1,36 @@
+name: SYSD Gemini conexion piloto
+on:
+  push:
+    branches: [sysd-prueba-autonoma]
+    paths: ['.github/workflows/gemini-conexion-piloto.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  prueba:
+    if: github.ref == 'refs/heads/sysd-prueba-autonoma'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Prueba API Gemini
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          python - <<'PY'
+          import os, json, urllib.request, urllib.error
+          key = os.environ.get('GEMINI_API_KEY')
+          if not key:
+              raise SystemExit('BLOQUEADO: secreto no configurado')
+          url = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent'
+          payload = {'contents':[{'parts':[{'text':'Responde solamente SYSD_OK. Prueba ficticia de conexion.'}]}], 'generationConfig':{'maxOutputTokens':64,'thinkingConfig':{'thinkingBudget':0}}}
+          req = urllib.request.Request(url, data=json.dumps(payload).encode(), headers={'Content-Type':'application/json','x-goog-api-key':key})
+          try:
+              with urllib.request.urlopen(req, timeout=30) as response:
+                  result = json.load(response)
+          except urllib.error.HTTPError as e:
+              raise SystemExit(f'BLOQUEADO: API HTTP {e.code}; sin reintentos')
+          answer = ''.join(p.get('text','') for p in result['candidates'][0]['content']['parts']).strip()
+          if answer != 'SYSD_OK':
+              raise SystemExit('Respuesta recibida, pero no coincide con la prueba')
+          print('VERIFICADO: Gemini API responde SYSD_OK')
+          PY
