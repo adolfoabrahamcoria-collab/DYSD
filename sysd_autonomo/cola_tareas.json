@@ -1,1 +1,33 @@
-
+{
+  "departamentos": [
+    "sysd-direccion-general",
+    "sol-ligero-reparacion-android",
+    "sol-ligero-celulares-tablets",
+    "diagnóstico-avanzado-iphone",
+    "diseño-gráfico-sol",
+    "resumen-solligero",
+    "elaboración-de-datos-sol-ligero",
+    "fechas-creación",
+    "resmir-puntos-clave",
+    "sol-ligero-charla"
+  ],
+  "tareas": [
+    {
+      "id": "TASK-001",
+      "tipo": "verificacion_estructura",
+      "departamento": "sysd-direccion-general",
+      "aprobacion_humana_requerida": false
+    },
+    {
+      "id": "ANDROID-001",
+      "tipo": "prueba_ficticia",
+      "departamento": "sol-ligero-reparacion-android",
+      "aprobacion_humana_requerida": false,
+      "caso": {
+        "ficticio": true,
+        "humedad_reportada": false,
+        "reporte": "No carga"
+      }
+    }
+  ]
+}
