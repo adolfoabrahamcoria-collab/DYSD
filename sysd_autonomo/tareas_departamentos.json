@@ -1,0 +1,101 @@
+[
+  {
+    "id": "DEMO-0",
+    "departamento": "DEP-00",
+    "aprobada": true,
+    "ficticia": true,
+    "entrada": {
+      "solicitud_usuario": "Samsung y flyer"
+    }
+  },
+  {
+    "id": "DEMO-1",
+    "departamento": "DEP-01",
+    "aprobada": true,
+    "ficticia": true,
+    "entrada": {
+      "sintomas_reportados": [
+        "No carga"
+      ],
+      "antecedentes": "humedad"
+    }
+  },
+  {
+    "id": "DEMO-2",
+    "departamento": "DEP-02",
+    "aprobada": true,
+    "ficticia": true,
+    "entrada": {
+      "equipo": "Tablet"
+    }
+  },
+  {
+    "id": "DEMO-3",
+    "departamento": "DEP-03",
+    "aprobada": true,
+    "ficticia": true,
+    "entrada": {
+      "sintomas": [
+        "No enciende"
+      ],
+      "historial": "agua"
+    }
+  },
+  {
+    "id": "DEMO-4",
+    "departamento": "DEP-04",
+    "aprobada": true,
+    "ficticia": true,
+    "entrada": {
+      "tipo_pieza": "lona triciclo"
+    }
+  },
+  {
+    "id": "DEMO-5",
+    "departamento": "DEP-05",
+    "aprobada": true,
+    "ficticia": true,
+    "entrada": {
+      "limite_palabras": 30
+    }
+  },
+  {
+    "id": "DEMO-6",
+    "departamento": "DEP-06",
+    "aprobada": true,
+    "ficticia": true,
+    "entrada": {
+      "campos_solicitados": [
+        "empresa",
+        "fundacion"
+      ]
+    }
+  },
+  {
+    "id": "DEMO-7",
+    "departamento": "DEP-07",
+    "aprobada": true,
+    "ficticia": true,
+    "entrada": {
+      "consulta_temporal": "fundación"
+    }
+  },
+  {
+    "id": "DEMO-8",
+    "departamento": "DEP-08",
+    "aprobada": true,
+    "ficticia": true,
+    "entrada": {
+      "texto_o_caso": "Cliente reporta lentitud"
+    }
+  },
+  {
+    "id": "DEMO-9",
+    "departamento": "DEP-09",
+    "aprobada": true,
+    "ficticia": true,
+    "entrada": {
+      "mensaje_casual": "Hola"
+    }
+  }
+]
