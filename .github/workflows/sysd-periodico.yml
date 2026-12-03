@@ -23,6 +23,9 @@ jobs:
       - run: python3 sysd_autonomo/departamentos_ia.py
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      - run: python3 sysd_autonomo/caso_coordinado.py
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
       - uses: actions/upload-artifact@v4
         with:
           name: resultados-sysd
@@ -30,4 +33,5 @@ jobs:
             sysd_autonomo/resultados_departamentos.json
             sysd_autonomo/bus_resultados.json
             sysd_autonomo/resultados_ia.json
+            sysd_autonomo/caso_coordinado.json
           retention-days: 3
