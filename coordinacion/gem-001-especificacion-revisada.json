@@ -1,0 +1,94 @@
+{
+  "tarea_id": "GEM-001",
+  "origen": "Propuesta Gemini recibida en dos partes; síntesis y correcciones de Sol Ligero",
+  "estado": "ESPECIFICACION_REGISTRADA_NO_IMPLEMENTADA",
+  "departamentos": [
+    {
+      "id": "DEP-00",
+      "codigo_habilidad": "sysd-direccion-general",
+      "funcion": "Enrutamiento y auditoría",
+      "entrada_principal": "solicitud_usuario",
+      "salida_principal": "plan_enrutamiento",
+      "validacion": "No afirmar ejecución sin evidencia"
+    },
+    {
+      "id": "DEP-01",
+      "codigo_habilidad": "sol-ligero-reparacion-android",
+      "funcion": "Diagnóstico Android",
+      "entrada_principal": "sintomas_reportados",
+      "salida_principal": "clasificacion_diagnostico",
+      "validacion": "No energizar ante humedad; precios solo con tarifario verificado"
+    },
+    {
+      "id": "DEP-02",
+      "codigo_habilidad": "sol-ligero-celulares-tablets",
+      "funcion": "Recepción y cotizaciones",
+      "entrada_principal": "equipo",
+      "salida_principal": "checklist_ingreso",
+      "validacion": "No inventar inspecciones ni accesorios"
+    },
+    {
+      "id": "DEP-03",
+      "codigo_habilidad": "diagnóstico-avanzado-iphone",
+      "funcion": "Diagnóstico iPhone",
+      "entrada_principal": "sintomas",
+      "salida_principal": "evaluacion_subsistemas",
+      "validacion": "No energizar ante humedad; proteger componentes emparejados"
+    },
+    {
+      "id": "DEP-04",
+      "codigo_habilidad": "diseño-gráfico-sol",
+      "funcion": "Diseño e identidad",
+      "entrada_principal": "tipo_pieza",
+      "salida_principal": "especificacion_tecnica",
+      "validacion": "Lona trasera triciclo horizontal 80 x 40 cm"
+    },
+    {
+      "id": "DEP-05",
+      "codigo_habilidad": "resumen-solligero",
+      "funcion": "Resumen ejecutivo",
+      "entrada_principal": "limite_palabras",
+      "salida_principal": "resumen_ejecutivo",
+      "validacion": "No inventar cifras"
+    },
+    {
+      "id": "DEP-06",
+      "codigo_habilidad": "elaboración-de-datos-sol-ligero",
+      "funcion": "Datos verificados",
+      "entrada_principal": "campos_solicitados",
+      "salida_principal": "ficha_datos_verificados",
+      "validacion": "Marcar datos ausentes como DESCONOCIDO"
+    },
+    {
+      "id": "DEP-07",
+      "codigo_habilidad": "fechas-creación",
+      "funcion": "Cronología",
+      "entrada_principal": "consulta_temporal",
+      "salida_principal": "fecha_fundacion_oficial",
+      "validacion": "Fundación 2026-09-01"
+    },
+    {
+      "id": "DEP-08",
+      "codigo_habilidad": "resmir-puntos-clave",
+      "funcion": "Seguimiento",
+      "entrada_principal": "texto_o_caso",
+      "salida_principal": "ficha_seguimiento",
+      "validacion": "Separar reporte de comprobación; uso de disco al 100% no demuestra causa"
+    },
+    {
+      "id": "DEP-09",
+      "codigo_habilidad": "sol-ligero-charla",
+      "funcion": "Conversación y creatividad",
+      "entrada_principal": "mensaje_casual",
+      "salida_principal": "respuesta_conversacional",
+      "validacion": "No inventar contexto"
+    }
+  ],
+  "restricciones": [
+    "Sin gastos",
+    "Sin credenciales",
+    "Sin cambios en main",
+    "Sin datos privados de clientes en repositorio público"
+  ],
+  "pendiente": "Implementar funciones y pruebas independientes; este archivo no es un motor ejecutable."
+}
