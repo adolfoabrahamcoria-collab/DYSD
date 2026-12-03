@@ -1,0 +1,17 @@
+name: SYSD motor Gemini
+on:
+  push:
+    branches: [sysd-prueba-autonoma]
+    paths: ['.github/workflows/sysd-motor-gemini.yml', 'sysd_autonomo/motor_gemini.py']
+permissions:
+  contents: read
+jobs:
+  prueba:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - name: Probar motor con caso ficticio
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: python3 sysd_autonomo/motor_gemini.py
