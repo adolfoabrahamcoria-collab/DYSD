@@ -1,1 +1,19 @@
-
+name: SYSD verificación básica
+on:
+  push:
+    branches: [sysd-prueba-autonoma]
+    paths:
+      - 'sysd_autonomo/procesador.py'
+      - 'sysd_autonomo/cola_tareas.json'
+      - '.github/workflows/probar-procesador.yml'
+permissions:
+  contents: read
+jobs:
+  verificar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 sysd_autonomo/procesador.py

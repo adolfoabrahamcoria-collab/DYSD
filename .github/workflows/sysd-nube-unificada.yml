@@ -1,0 +1,33 @@
+name: SYSD diez departamentos nube unificada
+on:
+  push:
+    branches: [sysd-prueba-autonoma]
+    paths:
+      - 'sysd_autonomo/ordenes_nube.json'
+      - 'sysd_autonomo/nube_unificada.py'
+      - 'sysd_autonomo/test_nube_unificada.py'
+      - '.github/workflows/sysd-nube-unificada.yml'
+      - 'sysd_autonomo/funciones.py'
+      - 'sysd_autonomo/diseno_nube.py'
+permissions:
+  contents: read
+jobs:
+  entregas:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Validar protocolo y diez departamentos
+        run: python3 -m unittest discover -s sysd_autonomo -p test_nube_unificada.py -v
+      - name: Ejecutar lote autorizado
+        run: python3 sysd_autonomo/nube_unificada.py
+      - name: Conservar evidencias
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sysd-entregas-diez-departamentos
+          path: sysd_autonomo/salida_nube/
+          retention-days: 7
+          if-no-files-found: warn

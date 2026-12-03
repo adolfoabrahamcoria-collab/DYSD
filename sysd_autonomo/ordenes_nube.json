@@ -1,0 +1,114 @@
+[
+  {
+    "id": "NUBE-00-001",
+    "departamento": "DEP-00",
+    "aprobada": true,
+    "ficticia": true,
+    "publicar": false,
+    "entrada": {
+      "solicitud_usuario": "Samsung y flyer"
+    }
+  },
+  {
+    "id": "NUBE-01-001",
+    "departamento": "DEP-01",
+    "aprobada": true,
+    "ficticia": true,
+    "publicar": false,
+    "entrada": {
+      "sintomas_reportados": [
+        "No carga"
+      ],
+      "antecedentes": "humedad"
+    }
+  },
+  {
+    "id": "NUBE-02-001",
+    "departamento": "DEP-02",
+    "aprobada": true,
+    "ficticia": true,
+    "publicar": false,
+    "entrada": {
+      "equipo": "Tablet"
+    }
+  },
+  {
+    "id": "NUBE-03-001",
+    "departamento": "DEP-03",
+    "aprobada": true,
+    "ficticia": true,
+    "publicar": false,
+    "entrada": {
+      "sintomas": [
+        "No enciende"
+      ],
+      "historial": "agua"
+    }
+  },
+  {
+    "id": "NUBE-04-001",
+    "departamento": "DEP-04",
+    "aprobada": true,
+    "ficticia": true,
+    "publicar": false,
+    "entrada": {
+      "tipo": "lona",
+      "ancho_cm": 80,
+      "alto_cm": 40
+    }
+  },
+  {
+    "id": "NUBE-05-001",
+    "departamento": "DEP-05",
+    "aprobada": true,
+    "ficticia": true,
+    "publicar": false,
+    "entrada": {
+      "texto": "SYSD ofrece soporte técnico, informática, telefonía móvil, inteligencia artificial y diseño gráfico.",
+      "limite_palabras": 20
+    }
+  },
+  {
+    "id": "NUBE-06-001",
+    "departamento": "DEP-06",
+    "aprobada": true,
+    "ficticia": true,
+    "publicar": false,
+    "entrada": {
+      "campos_solicitados": [
+        "empresa",
+        "fundacion"
+      ]
+    }
+  },
+  {
+    "id": "NUBE-07-001",
+    "departamento": "DEP-07",
+    "aprobada": true,
+    "ficticia": true,
+    "publicar": false,
+    "entrada": {
+      "consulta_temporal": "fundación"
+    }
+  },
+  {
+    "id": "NUBE-08-001",
+    "departamento": "DEP-08",
+    "aprobada": true,
+    "ficticia": true,
+    "publicar": false,
+    "entrada": {
+      "texto_o_caso": "Cliente reporta lentitud"
+    }
+  },
+  {
+    "id": "NUBE-09-001",
+    "departamento": "DEP-09",
+    "aprobada": true,
+    "ficticia": true,
+    "publicar": false,
+    "entrada": {
+      "mensaje_casual": "Solicita una respuesta cordial de bienvenida para un cliente ficticio que pregunta por soporte técnico."
+    }
+  }
+]
