@@ -1,0 +1,20 @@
+{
+  "folio": "GEM-004",
+  "origen": "Gemini chat",
+  "transporte": "manual",
+  "caso": "Android no carga y exposición a líquido",
+  "entregas": [
+    "diagnóstico preliminar",
+    "orden de servicio ficticia",
+    "mensaje al cliente",
+    "seguimiento"
+  ],
+  "evaluacion": "Entregas aceptables con corrección de seguridad",
+  "correcciones": [
+    "No energizar antes de revisión segura",
+    "No atribuir ejecución independiente sin evidencia",
+    "Conservar identificadores canónicos de departamentos"
+  ],
+  "ejecucion_independiente": "No demostrada",
+  "evidencia_motor": "https://github.com/adolfoabrahamcoria-collab/DYSD/actions/runs/47011256555"
+}
