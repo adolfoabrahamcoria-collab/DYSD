@@ -75,7 +75,7 @@ class TestReintentosGit(unittest.TestCase):
             self.assertTrue(testigo.exists())
             cmd("git", "pull", "--ff-only", "origin", "sysd-datos", cwd=b)
             estado = json.loads((b / "coordinacion" / "estado.json").read_text())
-            self.assertEqual(estado["total"], 2)
+            self.assertEqual(estado["total"], 2, proceso.stdout + "\n" + proceso.stderr)
             self.assertIn("Conflicto de publicación", proceso.stderr)
 
 
