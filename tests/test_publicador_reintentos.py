@@ -56,6 +56,7 @@ class TestReintentosGit(unittest.TestCase):
             hook.write_text(
                 "#!/bin/sh\n"
                 "set -e\n"
+                "unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_COMMON_DIR\n"
                 "if [ ! -e " + shlex.quote(str(testigo)) + " ]; then\n"
                 " touch " + shlex.quote(str(testigo)) + "\n"
                 " echo '{}' > " + shlex.quote(str(b / "buzon/entradas/dos.json")) + "\n"
