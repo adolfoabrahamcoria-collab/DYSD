@@ -38,7 +38,7 @@ if __name__ == "__main__":
         resultado = crear_entrada(
             BASE, os.environ["DEPARTAMENTO"],
             os.environ["ASUNTO"], os.environ["MENSAJE"],
-            os.environ.get("CONFIRMADO", "").lower() == "true")
+            os.environ.get("CONFIRMADO", "") == "true")
         # No imprimir asunto/texto ni secretos en los logs.
         print(json.dumps(resultado, ensure_ascii=False))
         gh_output = os.environ.get("GITHUB_OUTPUT")
