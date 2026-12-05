@@ -1,0 +1,40 @@
+name: SYSD - Estado publico del buzon
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '33 * * * *'
+  push:
+    branches: [main]
+    paths:
+      - 'buzon/entradas/**'
+      - 'buzon/respuestas/**'
+      - 'buzon/revisiones/**'
+      - 'buzon/errores/**'
+permissions:
+  contents: read
+concurrency:
+  group: sysd-estado
+  cancel-in-progress: false
+jobs:
+  actualizar_estado:
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Calcular estado real desde archivos, sin datos privados
+        run: python3 operaciones/estado_publico.py
+      - name: Registrar cambios de estado
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- coordinacion/estado.json
+          if ! git diff --cached --quiet; then
+            git commit -m "Actualizar estado publico de tareas SYSD"
+            git push origin HEAD:main
+          else
+            echo "Estado sin cambios"
+          fi
