@@ -1,0 +1,25 @@
+name: SYSD auditoria operativa gratuita
+on:
+  schedule:
+    - cron: '41 14 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  auditoria:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: sysd-prueba-autonoma
+          persist-credentials: false
+      - name: Revisar codigo real
+        run: python3 operaciones/auditar_codigo.py
+      - name: Conservar informe
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: auditoria-operativa-${{ github.run_number }}
+          path: auditoria_salida/informe.json
+          retention-days: 7
