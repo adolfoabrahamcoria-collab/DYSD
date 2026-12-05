@@ -7,9 +7,6 @@ on:
         required: false
         default: ''
         type: string
-  push:
-    branches: [main]
-    paths: ['buzon/entradas/**']
   schedule:
     - cron: '17 * * * *'  # recuperación de pendientes sin compilar si la cola está vacía
 permissions:
@@ -30,6 +27,10 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
+      - name: Leer cola persistida en rama de datos
+        run: |
+          git fetch --depth=1 origin sysd-datos
+          git worktree add --detach /tmp/sysd-datos FETCH_HEAD
       - name: Validar programas sin APIs de pago
         run: |
           python3 -m unittest discover -s tests -p 'test_atender_buzon.py' -v
@@ -40,9 +41,9 @@ jobs:
           ID: ${{ inputs.mensaje_id }}
         run: |
           if [ -n "$ID" ]; then
-            CANTIDAD=$(python3 operaciones/atender_buzon.py --contar-pendientes --id "$ID")
+            CANTIDAD=$(python3 operaciones/atender_buzon.py --root /tmp/sysd-datos --contar-pendientes --id "$ID")
           else
-            CANTIDAD=$(python3 operaciones/atender_buzon.py --contar-pendientes)
+            CANTIDAD=$(python3 operaciones/atender_buzon.py --root /tmp/sysd-datos --contar-pendientes)
           fi
           echo "pendientes=$CANTIDAD"
           if [ "$CANTIDAD" -gt 0 ]; then echo 'hay=true' >> "$GITHUB_OUTPUT"; else echo 'hay=false' >> "$GITHUB_OUTPUT"; fi
@@ -67,9 +68,9 @@ jobs:
           ID: ${{ inputs.mensaje_id }}
         run: |
           if [ -n "$ID" ]; then
-            python3 operaciones/atender_buzon.py --id "$ID" --max 3
+            python3 operaciones/atender_buzon.py --root /tmp/sysd-datos --codigo-root . --salida salida_respuestas --id "$ID" --max 3
           else
-            python3 operaciones/atender_buzon.py --max 3
+            python3 operaciones/atender_buzon.py --root /tmp/sysd-datos --codigo-root . --salida salida_respuestas --max 3
           fi
       - name: Guardar evidencia
         if: always()
@@ -98,4 +99,4 @@ jobs:
           name: qwen-buzon-${{ github.run_number }}
           path: salida_respuestas
       - name: Registrar respuestas y actualizar estado con reintentos
-        run: bash operaciones/publicar_cambios.sh respuesta main
+        run: bash operaciones/publicar_cambios.sh respuesta sysd-datos
