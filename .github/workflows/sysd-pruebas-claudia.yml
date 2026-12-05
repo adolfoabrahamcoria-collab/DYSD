@@ -1,0 +1,16 @@
+name: SYSD auditoria Claudia pruebas
+on:
+  push:
+    branches: [sysd-auditoria-claudia-20261205]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  pruebas:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - name: Pruebas de regresion sin descargar modelos ni APIs de pago
+        run: |
+          python3 -m unittest discover -s tests -p 'test_*.py' -v

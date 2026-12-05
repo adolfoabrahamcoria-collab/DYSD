@@ -4,11 +4,11 @@ on:
     inputs:
       mensaje_id:
         description: 'ID de tarea existente, sin datos privados'
-        required: true
+        required: false
+        default: ''
         type: string
-  push:
-    branches: [main]
-    paths: ['buzon/entradas/**']
+  schedule:
+    - cron: '17 * * * *'  # recuperación de pendientes sin compilar si la cola está vacía
 permissions:
   contents: read
 concurrency:
@@ -27,29 +27,33 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
+      - name: Leer cola persistida en rama de datos
+        run: |
+          git fetch --depth=1 origin sysd-datos
+          git worktree add --detach /tmp/sysd-datos FETCH_HEAD
       - name: Validar programas sin APIs de pago
         run: |
           python3 -m unittest discover -s tests -p 'test_atender_buzon.py' -v
           python3 -m unittest discover -s tests -p 'test_registrar_respuesta.py' -v
-      - name: Seleccionar mensajes del push
-        if: github.event_name == 'push'
-        env:
-          ANTES: ${{ github.event.before }}
-        run: |
-          git diff --name-only "$ANTES" "$GITHUB_SHA" -- buzon/entradas/ | sed -n 's#^buzon/entradas/\([A-Za-z0-9_-]*\)\.json$#\1#p' > /tmp/sysd-ids.txt
-      - name: Seleccionar entrada manual
-        if: github.event_name == 'workflow_dispatch'
+      - name: Revisar cola persistida en Git
+        id: seleccion
         env:
           ID: ${{ inputs.mensaje_id }}
-        run: printf '%s\n' "$ID" > /tmp/sysd-ids.txt
-      - name: Verificar si hay mensajes
-        id: seleccion
         run: |
-          if [ -s /tmp/sysd-ids.txt ]; then echo 'hay=true' >> "$GITHUB_OUTPUT"; else echo 'hay=false' >> "$GITHUB_OUTPUT"; fi
+          if [ -n "$ID" ]; then
+            CANTIDAD=$(python3 operaciones/atender_buzon.py --root /tmp/sysd-datos --contar-pendientes --id "$ID")
+          else
+            CANTIDAD=$(python3 operaciones/atender_buzon.py --root /tmp/sysd-datos --contar-pendientes)
+          fi
+          echo "pendientes=$CANTIDAD"
+          if [ "$CANTIDAD" -gt 0 ]; then echo 'hay=true' >> "$GITHUB_OUTPUT"; else echo 'hay=false' >> "$GITHUB_OUTPUT"; fi
       - name: Compilar motor local
         if: steps.seleccion.outputs.hay == 'true'
         run: |
           git clone --depth=1 https://github.com/ggml-org/llama.cpp.git /tmp/llama.cpp
+          git -C /tmp/llama.cpp fetch --depth=1 origin 0a069810e605f3d5486bfea489164dba46647614
+          git -C /tmp/llama.cpp checkout --detach 0a069810e605f3d5486bfea489164dba46647614
+          test "$(git -C /tmp/llama.cpp rev-parse HEAD)" = "0a069810e605f3d5486bfea489164dba46647614"
           cmake -S /tmp/llama.cpp -B /tmp/llama.cpp/build -DGGML_NATIVE=OFF -DLLAMA_CURL=OFF -DLLAMA_BUILD_TESTS=OFF -DLLAMA_BUILD_EXAMPLES=ON
           cmake --build /tmp/llama.cpp/build --target llama-cli -j 4
       - name: Descargar Qwen sin API
@@ -57,9 +61,17 @@ jobs:
         run: |
           curl -fL --retry 2 --max-time 240 -o /tmp/qwen.gguf https://huggingface.co/Qwen/Qwen3-0.6B-GGUF/resolve/main/Qwen3-0.6B-Q8_0.gguf
           test $(stat -c%s /tmp/qwen.gguf) -gt 500000000
+          echo "9465e63a22add5354d9bb4b99e90117043c7124007664907259bd16d043bb031  /tmp/qwen.gguf" | sha256sum --check --status
       - name: Atender máximo una tarea
         if: steps.seleccion.outputs.hay == 'true'
-        run: python3 operaciones/atender_buzon.py --ids-file /tmp/sysd-ids.txt --max 1
+        env:
+          ID: ${{ inputs.mensaje_id }}
+        run: |
+          if [ -n "$ID" ]; then
+            python3 operaciones/atender_buzon.py --root /tmp/sysd-datos --codigo-root . --salida salida_respuestas --id "$ID" --max 3
+          else
+            python3 operaciones/atender_buzon.py --root /tmp/sysd-datos --codigo-root . --salida salida_respuestas --max 3
+          fi
       - name: Guardar evidencia
         if: always()
         uses: actions/upload-artifact@v4
@@ -71,7 +83,7 @@ jobs:
 
   registrar:
     needs: responder
-    if: needs.responder.result == 'success' && needs.responder.outputs.hay == 'true' && github.ref == 'refs/heads/main'
+    if: always() && needs.responder.outputs.hay == 'true' && github.ref == 'refs/heads/main'
     permissions:
       contents: write
     runs-on: ubuntu-latest
@@ -86,20 +98,26 @@ jobs:
         with:
           name: qwen-buzon-${{ github.run_number }}
           path: salida_respuestas
-      - name: Verificar autorización antes de escribir
-        run: python3 operaciones/registrar_respuesta.py --artefactos salida_respuestas
-      - name: Guardar respuestas de revisión en el repositorio
+      - name: Registrar respuestas y actualizar estado con reintentos
+        run: bash operaciones/publicar_cambios.sh respuesta sysd-datos
+
+  avisar_fallo:
+    needs: [responder, registrar]
+    if: always() && github.ref == 'refs/heads/main' && (needs.responder.result == 'failure' || needs.registrar.result == 'failure')
+    permissions:
+      issues: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Crear alerta de fallo sin datos privados
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          if find buzon/respuestas -maxdepth 1 -name '*.json' -type f | grep -q .; then
-            git add -- buzon/respuestas/
-            if ! git diff --cached --quiet; then
-              git commit -m "Registrar respuesta interna Qwen pendiente de revisión"
-              git push origin HEAD:main
-            else
-              echo "La respuesta autorizada ya estaba registrada"
-            fi
+          TITULO="SYSD: fallo operativo de Qwen"
+          if gh issue list --state open --limit 100 --json title --jq '.[].title' | grep -Fxq "$TITULO"; then
+            echo "Ya existe alerta abierta"
           else
-            echo "Sin respuestas autorizadas nuevas para registrar"
+            gh issue create --title "$TITULO" --body "Una ejecución automática de Qwen falló. Revisar la corrida: $RUN_URL. No incluir información de clientes en este Issue."
           fi

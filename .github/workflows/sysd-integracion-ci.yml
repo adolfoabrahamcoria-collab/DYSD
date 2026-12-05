@@ -1,0 +1,20 @@
+name: SYSD - integracion completa sin modelos de pago
+on:
+  push:
+    branches:
+      - sysd-integracion-segura-20261205
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  validar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verificar sintaxis Python
+        run: python3 -m compileall -q operaciones tests
+      - name: Ejecutar todas las pruebas del buzon y del modelo local
+        run: python3 -m unittest discover -s tests -p 'test_*.py' -v
+      - name: Validar sintaxis del publicador de Git
+        run: bash -n operaciones/publicar_cambios.sh
