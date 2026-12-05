@@ -12,8 +12,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: sysd-prueba-autonoma
+          ref: main
           persist-credentials: false
+      - name: Incorporar codigo de la rama de pruebas
+        run: |
+          git fetch --depth=1 origin sysd-prueba-autonoma
+          git checkout FETCH_HEAD -- sysd_autonomo
       - name: Revisar codigo real
         run: python3 operaciones/auditar_codigo.py
       - name: Conservar informe
