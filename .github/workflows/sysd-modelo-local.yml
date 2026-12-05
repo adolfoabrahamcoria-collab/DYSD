@@ -1,0 +1,36 @@
+name: SYSD modelo local gratuito - piloto real
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  modelo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Obtener código operativo
+        run: |
+          git fetch --depth=1 origin sysd-prueba-autonoma
+          git checkout FETCH_HEAD -- sysd_autonomo
+      - name: Compilar motor local libre
+        run: |
+          git clone --depth=1 https://github.com/ggml-org/llama.cpp.git /tmp/llama.cpp
+          cmake -S /tmp/llama.cpp -B /tmp/llama.cpp/build -DGGML_NATIVE=OFF -DLLAMA_CURL=OFF -DLLAMA_BUILD_TESTS=OFF -DLLAMA_BUILD_EXAMPLES=ON
+          cmake --build /tmp/llama.cpp/build --target llama-cli -j 4
+      - name: Descargar modelo libre sin API
+        run: |
+          curl -fL --retry 2 --max-time 240 -o /tmp/qwen.gguf https://huggingface.co/Qwen/Qwen3-0.6B-GGUF/resolve/main/Qwen3-0.6B-Q8_0.gguf
+          test $(stat -c%s /tmp/qwen.gguf) -gt 500000000
+      - name: Ejecutar análisis real por diez departamentos
+        run: python3 operaciones/modelo_local.py
+      - name: Conservar resultados para revisión
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sysd-modelo-local-${{ github.run_number }}
+          path: salida_modelo/informe.json
+          retention-days: 7
+          if-no-files-found: warn
