@@ -30,8 +30,10 @@ class TestReintentosGit(unittest.TestCase):
             codigo_estado = (
                 "import json\n"
                 "from pathlib import Path\n"
-                "b = Path('buzon/entradas')\n"
-                "p = Path('coordinacion/estado.json')\n"
+                "import sys\n"
+                "root = Path(sys.argv[sys.argv.index('--root') + 1])\n"
+                "b = root / 'buzon/entradas'\n"
+                "p = root / 'coordinacion/estado.json'\n"
                 "p.parent.mkdir(exist_ok=True)\n"
                 "p.write_text(json.dumps({'total': len(list(b.glob('*.json')))}))\n"
             )
@@ -43,7 +45,8 @@ class TestReintentosGit(unittest.TestCase):
             cmd("git", "add", ".", cwd=a)
             cmd("git", "commit", "-m", "base", cwd=a)
             cmd("git", "push", "-u", "origin", "main", cwd=a)
-            cmd("git", "clone", "-b", "main", str(remoto), str(b))
+            cmd("git", "push", "origin", "main:sysd-datos", cwd=a)
+            cmd("git", "clone", "-b", "sysd-datos", str(remoto), str(b))
             for clave, valor in (("user.name", "SYSD test"),
                                  ("user.email", "sysd-test@example.invalid")):
                 cmd("git", "config", clave, valor, cwd=b)
@@ -58,22 +61,22 @@ class TestReintentosGit(unittest.TestCase):
                 " echo '{}' > " + shlex.quote(str(b / "buzon/entradas/dos.json")) + "\n"
                 " git -C " + shlex.quote(str(b)) + " add .\n"
                 " git -C " + shlex.quote(str(b)) + " commit -m 'otra tarea'\n"
-                " git -C " + shlex.quote(str(b)) + " push origin main\n"
+                " git -C " + shlex.quote(str(b)) + " push origin sysd-datos\n"
                 "fi\n"
             )
             hook.chmod(0o755)
 
             proceso = subprocess.run(
-                ["bash", "operaciones/publicar_cambios.sh", "estado", "main"],
+                ["bash", "operaciones/publicar_cambios.sh", "estado", "sysd-datos"],
                 cwd=a, capture_output=True, text=True, timeout=30
             )
             self.assertEqual(proceso.returncode, 0,
                              proceso.stdout + "\n" + proceso.stderr)
             self.assertTrue(testigo.exists())
-            cmd("git", "pull", "--ff-only", "origin", "main", cwd=b)
+            cmd("git", "pull", "--ff-only", "origin", "sysd-datos", cwd=b)
             estado = json.loads((b / "coordinacion" / "estado.json").read_text())
             self.assertEqual(estado["total"], 2)
-            self.assertIn("Conflicto de push", proceso.stderr)
+            self.assertIn("Conflicto de publicación", proceso.stderr)
 
 
 if __name__ == "__main__":
