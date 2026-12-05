@@ -88,6 +88,18 @@ def atender(base=BASE, salida=None, ids=None, maximo=1, motor=consultar):
     output = Path(salida) if salida else base / "salida_respuestas"
     output.mkdir(parents=True, exist_ok=True)
     estado = {"respondidos": 0, "fallos": 0, "omitidos": 0, "resultados": []}
+    # Conservar el contador de tareas no dirigidas a un departamento Qwen.
+    carpeta = base / "buzon" / "entradas"
+    permitidos = set(ids) if ids is not None else None
+    for ruta in sorted(carpeta.glob("*.json")) if carpeta.is_dir() else []:
+        if permitidos is not None and ruta.stem not in permitidos:
+            continue
+        try:
+            mensaje = validar(json.loads(ruta.read_text(encoding="utf-8")))
+            if mensaje["para"] not in AI_DEPT:
+                estado["omitidos"] += 1
+        except (OSError, ValueError, TypeError):
+            continue
     huellas = set()
     atendidos = 0
     for archivo, msg in pendientes(base, ids):
