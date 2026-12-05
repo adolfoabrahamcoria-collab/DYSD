@@ -1,1 +1,17 @@
-
+name: SYSD procesador - comprobacion manual sin gasto
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  validar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verificar sintaxis del procesador experimental
+        run: |
+          git fetch --depth=1 origin sysd-prueba-autonoma
+          git checkout FETCH_HEAD -- sysd_autonomo/procesador.py
+          python3 -m py_compile sysd_autonomo/procesador.py
+          echo "Sintaxis verificada; no se procesaron trabajos reales"
