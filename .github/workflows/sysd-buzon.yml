@@ -1,0 +1,32 @@
+name: SYSD Buzon interno
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'operaciones/buzon.py'
+      - 'tests/test_buzon.py'
+      - 'buzon/entradas/**'
+      - '.github/workflows/sysd-buzon.yml'
+permissions:
+  contents: read
+jobs:
+  buzones:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Pruebas sin paquetes ni APIs de pago
+        run: python3 -m unittest discover -s tests -p 'test_buzon.py' -v
+      - name: Enrutar entradas
+        run: python3 operaciones/buzon.py procesar --salida salida_buzon
+      - name: Guardar resultado como evidencia
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sysd-buzon
+          path: salida_buzon/
+          retention-days: 7
+          if-no-files-found: warn
