@@ -3,13 +3,6 @@ on:
   workflow_dispatch:
   schedule:
     - cron: '33 * * * *'
-  push:
-    branches: [main]
-    paths:
-      - 'buzon/entradas/**'
-      - 'buzon/respuestas/**'
-      - 'buzon/revisiones/**'
-      - 'buzon/errores/**'
 permissions:
   contents: read
 concurrency:
@@ -26,4 +19,4 @@ jobs:
         with:
           ref: main
       - name: Publicar estado real con reintentos
-        run: bash operaciones/publicar_cambios.sh estado main
+        run: bash operaciones/publicar_cambios.sh estado sysd-datos
