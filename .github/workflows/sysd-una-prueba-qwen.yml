@@ -1,10 +1,6 @@
 name: SYSD Qwen real - una prueba aislada
 on:
   workflow_dispatch:
-  push:
-    branches: [sysd-integracion-segura-20261205]
-    paths:
-      - '.github/workflows/sysd-una-prueba-qwen.yml'
 permissions:
   contents: read
 concurrency:
