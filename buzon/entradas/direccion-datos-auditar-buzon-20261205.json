@@ -6,5 +6,7 @@
   "texto": "Revisa el código real operaciones/buzon.py e identifica una validación demostrable y una limitación real del enrutamiento. No afirmes haber ejecutado código. Devuelve un hallazgo concreto que pueda revisar Dirección General.",
   "fecha": "2026-12-05T09:40:00Z",
   "archivo_contexto": "operaciones/buzon.py",
-  "procedencia": "Tarea técnica interna SYSD, sin datos de clientes"
+  "procedencia": "Tarea técnica interna SYSD, sin datos de clientes",
+  "autorizar_registro_publico": true,
+  "datos_clientes": false
 }

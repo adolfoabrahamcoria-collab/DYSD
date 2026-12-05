@@ -8,35 +8,36 @@ on:
         type: string
   push:
     branches: [main]
-    paths:
-      - 'buzon/entradas/**'
-      - 'operaciones/motor_qwen.py'
-      - 'operaciones/atender_buzon.py'
-      - 'tests/test_atender_buzon.py'
-      - '.github/workflows/sysd-atender-buzon.yml'
+    paths: ['buzon/entradas/**']
 permissions:
   contents: read
 concurrency:
-  group: sysd-qwen-buzon
+  group: sysd-buzon
   cancel-in-progress: false
 jobs:
   responder:
+    permissions:
+      contents: read
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    outputs:
+      hay: ${{ steps.seleccion.outputs.hay }}
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
           persist-credentials: false
-      - name: Ejecutar pruebas gratuitas
-        run: python3 -m unittest discover -s tests -p 'test_atender_buzon.py' -v
-      - name: Seleccionar solo mensajes nuevos
+      - name: Validar programas sin APIs de pago
+        run: |
+          python3 -m unittest discover -s tests -p 'test_atender_buzon.py' -v
+          python3 -m unittest discover -s tests -p 'test_registrar_respuesta.py' -v
+      - name: Seleccionar mensajes del push
         if: github.event_name == 'push'
         env:
           ANTES: ${{ github.event.before }}
         run: |
           git diff --name-only "$ANTES" "$GITHUB_SHA" -- buzon/entradas/ | sed -n 's#^buzon/entradas/\([A-Za-z0-9_-]*\)\.json$#\1#p' > /tmp/sysd-ids.txt
-      - name: Seleccionar mensaje manual
+      - name: Seleccionar entrada manual
         if: github.event_name == 'workflow_dispatch'
         env:
           ID: ${{ inputs.mensaje_id }}
@@ -45,21 +46,21 @@ jobs:
         id: seleccion
         run: |
           if [ -s /tmp/sysd-ids.txt ]; then echo 'hay=true' >> "$GITHUB_OUTPUT"; else echo 'hay=false' >> "$GITHUB_OUTPUT"; fi
-      - name: Compilar Qwen local
+      - name: Compilar motor local
         if: steps.seleccion.outputs.hay == 'true'
         run: |
           git clone --depth=1 https://github.com/ggml-org/llama.cpp.git /tmp/llama.cpp
           cmake -S /tmp/llama.cpp -B /tmp/llama.cpp/build -DGGML_NATIVE=OFF -DLLAMA_CURL=OFF -DLLAMA_BUILD_TESTS=OFF -DLLAMA_BUILD_EXAMPLES=ON
           cmake --build /tmp/llama.cpp/build --target llama-cli -j 4
-      - name: Descargar modelo libre sin API
+      - name: Descargar Qwen sin API
         if: steps.seleccion.outputs.hay == 'true'
         run: |
           curl -fL --retry 2 --max-time 240 -o /tmp/qwen.gguf https://huggingface.co/Qwen/Qwen3-0.6B-GGUF/resolve/main/Qwen3-0.6B-Q8_0.gguf
           test $(stat -c%s /tmp/qwen.gguf) -gt 500000000
-      - name: Atender una tarea
+      - name: Atender máximo una tarea
         if: steps.seleccion.outputs.hay == 'true'
         run: python3 operaciones/atender_buzon.py --ids-file /tmp/sysd-ids.txt --max 1
-      - name: Guardar evidencias para revisión
+      - name: Guardar evidencia
         if: always()
         uses: actions/upload-artifact@v4
         with:
@@ -67,3 +68,34 @@ jobs:
           path: salida_respuestas/
           retention-days: 7
           if-no-files-found: warn
+
+  registrar:
+    needs: responder
+    if: needs.responder.result == 'success' && needs.responder.outputs.hay == 'true' && github.ref == 'refs/heads/main'
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: Obtener evidencia de la misma ejecución
+        uses: actions/download-artifact@v4
+        with:
+          name: qwen-buzon-${{ github.run_number }}
+          path: salida_respuestas
+      - name: Verificar autorización antes de escribir
+        run: python3 operaciones/registrar_respuesta.py --artefactos salida_respuestas
+      - name: Guardar respuestas de revisión en el repositorio
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- buzon/respuestas/
+          if ! git diff --cached --quiet; then
+            git commit -m "Registrar respuesta interna Qwen pendiente de revisión"
+            git push origin HEAD:main
+          else
+            echo "Sin respuestas autorizadas nuevas para registrar"
+          fi
