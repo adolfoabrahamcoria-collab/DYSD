@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['.github/workflows/sysd-modelo-local.yml']
+    paths: ['.github/workflows/sysd-modelo-local.yml', 'operaciones/modelo_local.py']
 permissions:
   contents: read
 jobs:
