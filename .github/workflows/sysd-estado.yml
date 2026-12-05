@@ -25,16 +25,5 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: main
-      - name: Calcular estado real desde archivos, sin datos privados
-        run: python3 operaciones/estado_publico.py
-      - name: Registrar cambios de estado
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -- coordinacion/estado.json
-          if ! git diff --cached --quiet; then
-            git commit -m "Actualizar estado publico de tareas SYSD"
-            git push origin HEAD:main
-          else
-            echo "Estado sin cambios"
-          fi
+      - name: Publicar estado real con reintentos
+        run: bash operaciones/publicar_cambios.sh estado main
