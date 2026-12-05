@@ -17,15 +17,15 @@ on:
           - puntos
           - charla
       asunto:
-        description: 'Asunto público de la tarea (máximo 180 caracteres)'
+        description: 'PÚBLICO al enviarse: NO datos de clientes ni secretos. Máx. 180 caracteres'
         required: true
         type: string
       mensaje:
-        description: 'Instrucción pública sin datos de clientes (máximo 1300 caracteres)'
+        description: 'PÚBLICO ANTES del filtro: NO teléfonos, correos, datos privados ni claves. Máx. 1300 caracteres'
         required: true
         type: string
       confirmar_publico:
-        description: 'Confirmo que NO hay información privada y autorizo publicarlo'
+        description: 'Entiendo que el formulario es PÚBLICO ANTES de validarse; no contiene datos privados'
         required: true
         type: boolean
         default: false
