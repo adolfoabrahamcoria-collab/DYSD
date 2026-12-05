@@ -4,11 +4,14 @@ on:
     inputs:
       mensaje_id:
         description: 'ID de tarea existente, sin datos privados'
-        required: true
+        required: false
+        default: ''
         type: string
   push:
     branches: [main]
     paths: ['buzon/entradas/**']
+  schedule:
+    - cron: '17 * * * *'  # recuperación de pendientes sin compilar si la cola está vacía
 permissions:
   contents: read
 concurrency:
@@ -31,21 +34,18 @@ jobs:
         run: |
           python3 -m unittest discover -s tests -p 'test_atender_buzon.py' -v
           python3 -m unittest discover -s tests -p 'test_registrar_respuesta.py' -v
-      - name: Seleccionar mensajes del push
-        if: github.event_name == 'push'
-        env:
-          ANTES: ${{ github.event.before }}
-        run: |
-          git diff --name-only "$ANTES" "$GITHUB_SHA" -- buzon/entradas/ | sed -n 's#^buzon/entradas/\([A-Za-z0-9_-]*\)\.json$#\1#p' > /tmp/sysd-ids.txt
-      - name: Seleccionar entrada manual
-        if: github.event_name == 'workflow_dispatch'
+      - name: Revisar cola persistida en Git
+        id: seleccion
         env:
           ID: ${{ inputs.mensaje_id }}
-        run: printf '%s\n' "$ID" > /tmp/sysd-ids.txt
-      - name: Verificar si hay mensajes
-        id: seleccion
         run: |
-          if [ -s /tmp/sysd-ids.txt ]; then echo 'hay=true' >> "$GITHUB_OUTPUT"; else echo 'hay=false' >> "$GITHUB_OUTPUT"; fi
+          if [ -n "$ID" ]; then
+            CANTIDAD=$(python3 operaciones/atender_buzon.py --contar-pendientes --id "$ID")
+          else
+            CANTIDAD=$(python3 operaciones/atender_buzon.py --contar-pendientes)
+          fi
+          echo "pendientes=$CANTIDAD"
+          if [ "$CANTIDAD" -gt 0 ]; then echo 'hay=true' >> "$GITHUB_OUTPUT"; else echo 'hay=false' >> "$GITHUB_OUTPUT"; fi
       - name: Compilar motor local
         if: steps.seleccion.outputs.hay == 'true'
         run: |
@@ -59,7 +59,14 @@ jobs:
           test $(stat -c%s /tmp/qwen.gguf) -gt 500000000
       - name: Atender máximo una tarea
         if: steps.seleccion.outputs.hay == 'true'
-        run: python3 operaciones/atender_buzon.py --ids-file /tmp/sysd-ids.txt --max 1
+        env:
+          ID: ${{ inputs.mensaje_id }}
+        run: |
+          if [ -n "$ID" ]; then
+            python3 operaciones/atender_buzon.py --id "$ID" --max 3
+          else
+            python3 operaciones/atender_buzon.py --max 3
+          fi
       - name: Guardar evidencia
         if: always()
         uses: actions/upload-artifact@v4
@@ -71,7 +78,7 @@ jobs:
 
   registrar:
     needs: responder
-    if: needs.responder.result == 'success' && needs.responder.outputs.hay == 'true' && github.ref == 'refs/heads/main'
+    if: always() && needs.responder.outputs.hay == 'true' && github.ref == 'refs/heads/main'
     permissions:
       contents: write
     runs-on: ubuntu-latest
@@ -92,8 +99,8 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          if find buzon/respuestas -maxdepth 1 -name '*.json' -type f | grep -q .; then
-            git add -- buzon/respuestas/
+          if find buzon/respuestas buzon/errores -maxdepth 1 -name '*.json' -type f | grep -q .; then
+            git add -- buzon/respuestas/ buzon/errores/
             if ! git diff --cached --quiet; then
               git commit -m "Registrar respuesta interna Qwen pendiente de revisión"
               git push origin HEAD:main
