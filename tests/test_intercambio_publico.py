@@ -1,4 +1,6 @@
 import json
+import os
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -26,6 +28,29 @@ class TestIntercambioPublico(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "confirmar"):
             crear_entrada(self.root, "datos", "Prueba", "Contenido interno", False)
         self.assertFalse((self.root / "buzon" / "entradas").exists())
+
+    def test_confirmacion_cli_rechaza_false_sin_crear_entrada(self):
+        cli = Path(__file__).resolve().parents[1] / "operaciones" / "entrada_movil.py"
+        for confirmacion in ("false", "False", "", "TRUE"):
+            with self.subTest(confirmacion=confirmacion):
+                env = os.environ.copy()
+                env.update({"DEPARTAMENTO": "datos", "ASUNTO": "Prueba",
+                            "MENSAJE": "Mensaje de prueba sin datos reales",
+                            "CONFIRMADO": confirmacion})
+                proceso = subprocess.run([sys.executable, str(cli)],
+                                         cwd=self.root, env=env, capture_output=True,
+                                         text=True, timeout=10)
+                self.assertNotEqual(proceso.returncode, 0)
+                self.assertNotIn("Mensaje de prueba", proceso.stderr)
+
+    def test_publicador_bash_sintaxis_y_reintentos(self):
+        script = Path(__file__).resolve().parents[1] / "operaciones" / "publicar_cambios.sh"
+        p = subprocess.run(["bash", "-n", str(script)], capture_output=True, text=True)
+        self.assertEqual(p.returncode, 0, p.stderr)
+        codigo = script.read_text()
+        self.assertIn("for INTENTO in 1 2 3 4", codigo)
+        self.assertIn("git reset --hard FETCH_HEAD", codigo)
+        self.assertIn("python3 operaciones/estado_publico.py", codigo)
 
     def test_rechaza_privacidad_antes_del_commit(self):
         for texto in ["contacto@empresa.mx", "5512345678", "ghp_TOKEN_DE_PRUEBA"]:
