@@ -58,7 +58,7 @@ jobs:
         if: steps.entrada.outputs.nuevo == 'true'
         env:
           MID: ${{ steps.entrada.outputs.mensaje_id }}
-        run: bash operaciones/publicar_cambios.sh entrada "$GITHUB_REF_NAME"
+        run: bash operaciones/publicar_cambios.sh entrada sysd-datos
       - name: Solicitar procesamiento a Qwen
         if: steps.entrada.outputs.nuevo == 'true' && github.ref == 'refs/heads/main'
         env:
