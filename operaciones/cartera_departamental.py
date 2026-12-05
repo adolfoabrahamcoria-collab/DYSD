@@ -10,8 +10,8 @@ EMPRESA = "SYSD – Soporte e IA Sol Ligero"
 LEMA = "Tu equipo en buenas manos"
 LUGAR = "Puruándiro, Michoacán"
 FUNDACION = "2026-09-01"
-SERVICIOS = ("Reparación de celulares", "Computadoras", "Soporte técnico",
-             "Inteligencia artificial", "Diseño gráfico")
+SERVICIOS = ("Soporte técnico", "Reparación de computadoras", "Informática",
+             "Telefonía móvil", "Inteligencia artificial", "Diseño gráfico")
 NOMBRES = ("Dirección General", "Reparación Android", "Celulares y tablets",
            "Diagnóstico iPhone", "Diseño gráfico", "Resumen Sol Ligero",
            "Elaboración de datos", "Fechas de creación", "Puntos clave", "Sol Ligero Charla")
@@ -34,19 +34,32 @@ def texto(titulo, cuerpo):
     return "# " + titulo + "\n\nBORRADOR INTERNO — revisión de Dirección General pendiente.\n\n" + cuerpo + "\n"
 
 def lona():
-    # Pieza editable real; tipografía vectorial, sin inventar un emblema.
-    # Validar dimensiones, fuentes y añadir el emblema oficial antes de imprimir.
-    out = ['<svg xmlns="http://www.w3.org/2000/svg" width="800mm" height="400mm" viewBox="0 0 1600 800">',
-           '<rect width="1600" height="800" fill="#f6ebd8"/>',
-           '<rect x="24" y="24" width="1552" height="752" rx="26" fill="none" stroke="#b48944" stroke-width="5"/>',
-           '<g font-family="sans-serif" fill="#452e20" text-anchor="middle">',
-           '<text x="800" y="155" font-weight="bold" font-size="132">SYSD</text>',
-           '<text x="800" y="228" font-size="54">Soporte e IA Sol Ligero</text>',
-           '<text x="800" y="305" font-size="44">' + escape(LEMA) + '</text>',
-           '<path d="M150 345 H1450" stroke="#b48944" stroke-width="5"/>']
+    """Borrador de lona de 80 x 40 cm con 15 mm de sangrado por lado.
+
+    Recorte: (30,30)-(1630,830) en viewBox. Área segura desde el recorte:
+    (90,90)-(1570,770). No apta para impresión hasta incorporar
+    emblema oficial, revisar fuentes/color y obtener aprobación humana.
+    """
+    out = [
+        '<svg xmlns="http://www.w3.org/2000/svg" width="830mm" height="430mm" '
+        'viewBox="0 0 1660 860" data-trim-mm="800x400" data-bleed-mm="15">',
+        '<title>SYSD - lona institucional - borrador sin emblema oficial</title>',
+        '<desc>Fondo a sangre. Recorte final a 80 x 40 cm; requiere revisión de imprenta.</desc>',
+        '<rect width="1660" height="860" fill="#f6ebd8"/>',
+        '<rect x="105" y="97" width="1450" height="666" rx="22" '
+        'fill="none" stroke="#b48944" stroke-width="4"/>',
+        '<g font-family="DejaVu Sans, sans-serif" fill="#452e20" text-anchor="middle">',
+        '<text x="830" y="230" font-weight="bold" font-size="128">SYSD</text>',
+        '<text x="830" y="290" font-size="48">Soporte e IA Sol Ligero</text>',
+        '<text x="830" y="345" font-size="35">' + escape(LEMA) + '</text>',
+        '<path d="M280 368 H1380" stroke="#b48944" stroke-width="4"/>',
+    ]
     for i, servicio in enumerate(SERVICIOS):
-        out.append(f'<text x="800" y="{405+i*56}" font-size="40">{escape(servicio)}</text>')
-    out.extend(['<text x="800" y="745" font-size="32">' + escape(LUGAR) + '</text>', '</g></svg>'])
+        out.append(f'<text x="830" y="{416+i*51}" font-size="39">{escape(servicio)}</text>')
+    out.extend([
+        '<text x="830" y="726" font-size="30">' + escape(LUGAR) + '</text>',
+        '</g></svg>',
+    ])
     return "\n".join(out) + "\n"
 
 def entregar(dep):
@@ -104,10 +117,13 @@ def validar(dep, contenido):
     if dep == "DEP-04":
         import xml.etree.ElementTree as ET
         raiz = ET.fromstring(contenido)
-        if raiz.get("width") != "800mm" or raiz.get("height") != "400mm":
-            raise ValueError("dimensiones incorrectas")
-        if any(x not in contenido for x in SERVICIOS):
-            raise ValueError("servicios incompletos")
+        if (raiz.get("width"), raiz.get("height")) != ("830mm", "430mm"):
+            raise ValueError("tamaño total con sangrado incorrecto")
+        if raiz.get("data-trim-mm") != "800x400" or raiz.get("data-bleed-mm") != "15":
+            raise ValueError("medidas de corte o sangrado ausentes")
+        if len(SERVICIOS) != 6 or any(x not in contenido for x in SERVICIOS):
+            raise ValueError("faltan servicios institucionales")
+        # Validación técnica, no aprobación visual ni autorización para imprimir.
     if dep == "DEP-06":
         ficha = json.loads(contenido)
         if ficha["empresa"] != EMPRESA or ficha["precios"] is not None:
