@@ -16,7 +16,7 @@ roles=[
 ]
 files=sorted((base/"sysd_autonomo").glob("*.py"))
 if not files: raise SystemExit("No se encontró código real")
-evidence="\n".join(f"{p.name}: {len(p.read_text(encoding='utf-8').splitlines())} líneas; funciones: "+", ".join(__import__("re").findall(r"^def ([a-zA-Z_][a-zA-Z_0-9]*)\\(",p.read_text(encoding="utf-8"),__import__("re").M)[:12]) for p in files)
+evidence="\n".join(f"{p.name}: {len(p.read_text(encoding='utf-8').splitlines())} líneas; funciones: "+", ".join(__import__("re").findall(r"^def ([a-zA-Z_][a-zA-Z_0-9]*)\(",p.read_text(encoding="utf-8"),__import__("re").M)[:12]) for p in files)
 if len(evidence)>6000: evidence=evidence[:6000]
 model=os.environ.get("MODEL_FILE","/tmp/qwen.gguf")
 binary=os.environ.get("LLAMA_CLI","/tmp/llama.cpp/build/bin/llama-cli")
