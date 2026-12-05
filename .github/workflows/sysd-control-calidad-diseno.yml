@@ -1,0 +1,48 @@
+name: SYSD - control de calidad de diseno
+on:
+  push:
+    branches: [sysd-piloto-10-departamentos-20261205]
+    paths:
+      - 'operaciones/control_calidad_diseno.py'
+      - 'operaciones/cartera_departamental.py'
+      - 'operaciones/mision_independiente_002.json'
+      - '.github/workflows/sysd-control-calidad-diseno.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  revisar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Auditar contenidos, restricciones y estado de aprobacion
+        run: |
+          python3 -m py_compile operaciones/control_calidad_diseno.py
+          python3 operaciones/control_calidad_diseno.py
+      - name: Resumir bloqueos sin declarar aprobacion
+        if: always()
+        run: |
+          if [ -f salida_qa_diseno/auditoria.json ]; then
+            python3 - <<'PY'
+          import json, os
+          from pathlib import Path
+          d = json.loads(Path("salida_qa_diseno/auditoria.json").read_text(encoding="utf-8"))
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as f:
+              f.write("# QA SYSD — " + d["estado"] + "\n\n")
+              f.write("Controles básicos: " + str(d["controles_basicos_ok"]) + "\n\n")
+              for x in d["faltantes"]:
+                  f.write("- Falta: " + x + "\n")
+              f.write("\nNo publicar ni imprimir sin aprobación de Dirección General.\n")
+          PY
+          fi
+      - name: Guardar dictamen para supervisora Solecita
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sysd-auditoria-diseno
+          path: salida_qa_diseno/
+          retention-days: 7
+          if-no-files-found: warn
