@@ -69,11 +69,28 @@ for ident, department, filename in TASKS:
                 "stdout_final": repr(done.stdout[-700:]),
                 "stderr_final": repr(done.stderr[-1500:]),
             }, ensure_ascii=False, indent=2), encoding="utf-8")
-        text = re.sub(r"\x1b\[[0-9;]*[A-Za-z]", "", done.stdout)
-        # Algunas versiones imprimen cabeceras y conversaciones: no aceptarlas como respuesta.
-        if "\n> " in text:
-            text = text.rsplit("\n> ", 1)[-1]
-        text = re.split(r"\n\[ Prompt:", text, maxsplit=1)[0].strip()
+        raw = re.sub(r"\x1b\[[0-9;]*[A-Za-z]", "", done.stdout)
+        # llama-cli en modo interactivo imprime el banner, el prompt y Exiting.
+        # Delimitar la respuesta ANTES de aplicar los controles de calidad.
+        if "\n> " not in raw:
+            text = ""
+        else:
+            echoed = raw.split("\n> ", 1)[-1]
+            if " ... (truncated)\n" in echoed:
+                text = echoed.rsplit(" ... (truncated)\n", 1)[-1]
+            elif prompt in echoed:
+                text = echoed.rsplit(prompt, 1)[-1]
+            elif "FIN DE CODIGO" in echoed:
+                text = echoed.rsplit("FIN DE CODIGO", 1)[-1]
+            else:
+                text = ""
+            text = re.split(r"\n\s*Exiting\.\.\.", text, maxsplit=1)[0].strip()
+        if SOLO:
+            diag_path = OUT / "diagnostico.json"
+            diag = json.loads(diag_path.read_text(encoding="utf-8"))
+            diag["respuesta_extraida"] = text[:700]
+            diag["len_extraido"] = len(text)
+            diag_path.write_text(json.dumps(diag, ensure_ascii=False, indent=2), encoding="utf-8")
         invalid = (
             done.returncode != 0 or len(text) < 70
             or any(marker in text for marker in [
