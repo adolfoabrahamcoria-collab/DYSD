@@ -83,7 +83,7 @@ def pendientes(base=BASE, ids=None):
             continue
 
 
-def atender(base=BASE, salida=None, ids=None, maximo=1, motor=consultar):
+def atender(base=BASE, salida=None, ids=None, maximo=1, motor=consultar, codigo_base=None):
     base = Path(base)
     output = Path(salida) if salida else base / "salida_respuestas"
     output.mkdir(parents=True, exist_ok=True)
@@ -123,7 +123,7 @@ def atender(base=BASE, salida=None, ids=None, maximo=1, motor=consultar):
                 pass
         atendidos += 1
         try:
-            ok, texto, diag = motor(prompt_para(msg, base))
+            ok, texto, diag = motor(prompt_para(msg, codigo_base or base))
             resp = {
                 "id": rid, "de": msg["para"], "para": "direccion",
                 "responde_a": msg["id"], "asunto": "Re: " + msg["asunto"],
@@ -151,6 +151,7 @@ def atender(base=BASE, salida=None, ids=None, maximo=1, motor=consultar):
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("--root", type=Path, default=BASE)
+    p.add_argument("--codigo-root", type=Path, default=None)
     p.add_argument("--salida", type=Path)
     p.add_argument("--max", type=int, default=1)
     p.add_argument("--id")
@@ -168,7 +169,7 @@ def main():
     if args.contar_pendientes:
         print(sum(1 for _ in pendientes(args.root, ids)))
         return 0
-    resumen = atender(args.root, args.salida, ids, args.max)
+    resumen = atender(args.root, args.salida, ids, args.max, codigo_base=args.codigo_root)
     print(json.dumps(resumen, ensure_ascii=False))
     return 1 if resumen["fallos"] else 0
 
