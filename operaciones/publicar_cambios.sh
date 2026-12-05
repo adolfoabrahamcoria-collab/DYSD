@@ -28,7 +28,7 @@ git -C "$DATA_ROOT" config user.email "41898282+github-actions[bot]@users.norepl
 
 for INTENTO in 1 2 3 4; do
   git -C "$CODE_ROOT" fetch --no-tags origin "$BRANCH"
-  git -C "$DATA_ROOT" reset --hard FETCH_HEAD
+  git -C "$DATA_ROOT" reset --hard "$(git -C "$CODE_ROOT" rev-parse FETCH_HEAD)"
   case "$MODO" in
     entrada)
       mkdir -p "$DATA_ROOT/buzon/entradas"
