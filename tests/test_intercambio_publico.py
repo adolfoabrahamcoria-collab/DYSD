@@ -49,7 +49,8 @@ class TestIntercambioPublico(unittest.TestCase):
         self.assertEqual(p.returncode, 0, p.stderr)
         codigo = script.read_text()
         self.assertIn("for INTENTO in 1 2 3 4", codigo)
-        self.assertIn('reset --hard FETCH_HEAD', codigo)
+        self.assertIn('rev-parse FETCH_HEAD', codigo)
+        self.assertIn('reset --hard', codigo)
         self.assertIn('/operaciones/estado_publico.py', codigo)
         self.assertIn('[[ "$BRANCH" == "sysd-datos" ]]', codigo)
 
