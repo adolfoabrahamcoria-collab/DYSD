@@ -1,0 +1,29 @@
+name: SYSD - Estado publico del buzon
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '33 * * * *'
+  push:
+    branches: [main]
+    paths:
+      - 'buzon/entradas/**'
+      - 'buzon/respuestas/**'
+      - 'buzon/revisiones/**'
+      - 'buzon/errores/**'
+permissions:
+  contents: read
+concurrency:
+  group: sysd-estado
+  cancel-in-progress: false
+jobs:
+  actualizar_estado:
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Publicar estado real con reintentos
+        run: bash operaciones/publicar_cambios.sh estado main
