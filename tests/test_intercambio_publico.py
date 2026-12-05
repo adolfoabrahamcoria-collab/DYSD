@@ -49,8 +49,9 @@ class TestIntercambioPublico(unittest.TestCase):
         self.assertEqual(p.returncode, 0, p.stderr)
         codigo = script.read_text()
         self.assertIn("for INTENTO in 1 2 3 4", codigo)
-        self.assertIn("git reset --hard FETCH_HEAD", codigo)
-        self.assertIn("python3 operaciones/estado_publico.py", codigo)
+        self.assertIn('reset --hard FETCH_HEAD', codigo)
+        self.assertIn('/operaciones/estado_publico.py', codigo)
+        self.assertIn('[[ "$BRANCH" == "sysd-datos" ]]', codigo)
 
     def test_rechaza_privacidad_antes_del_commit(self):
         for texto in ["contacto@empresa.mx", "5512345678", "ghp_TOKEN_DE_PRUEBA"]:
