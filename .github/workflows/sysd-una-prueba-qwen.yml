@@ -1,0 +1,49 @@
+name: SYSD Qwen real - una prueba aislada
+on:
+  workflow_dispatch:
+  push:
+    branches: [sysd-qwen-parche-auditoria-20261205]
+    paths:
+      - '.github/workflows/sysd-una-prueba-qwen.yml'
+permissions:
+  contents: read
+concurrency:
+  group: sysd-una-prueba-qwen
+  cancel-in-progress: false
+jobs:
+  qwen_resumen:
+    runs-on: ubuntu-latest
+    timeout-minutes: 23
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Recuperar código ya público del departamento resumen
+        run: |
+          git fetch --depth=1 origin sysd-prueba-autonoma
+          git checkout FETCH_HEAD -- sysd_autonomo
+          test -f sysd_autonomo/bus.py
+      - name: Fijar y compilar versión de llama.cpp
+        run: |
+          git clone --depth=1 https://github.com/ggml-org/llama.cpp.git /tmp/llama.cpp
+          git -C /tmp/llama.cpp fetch --depth=1 origin 0a069810e605f3d5486bfea489164dba46647614
+          git -C /tmp/llama.cpp checkout --detach 0a069810e605f3d5486bfea489164dba46647614
+          test "$(git -C /tmp/llama.cpp rev-parse HEAD)" = "0a069810e605f3d5486bfea489164dba46647614"
+          cmake -S /tmp/llama.cpp -B /tmp/llama.cpp/build -DGGML_NATIVE=OFF -DLLAMA_CURL=OFF -DLLAMA_BUILD_TESTS=OFF -DLLAMA_BUILD_EXAMPLES=ON
+          cmake --build /tmp/llama.cpp/build --target llama-cli -j 4
+      - name: Descargar y verificar integridad SHA256 del GGUF
+        run: |
+          curl -fL --retry 2 --max-time 240 -o /tmp/qwen.gguf https://huggingface.co/Qwen/Qwen3-0.6B-GGUF/resolve/main/Qwen3-0.6B-Q8_0.gguf
+          echo "9465e63a22add5354d9bb4b99e90117043c7124007664907259bd16d043bb031  /tmp/qwen.gguf" | sha256sum --check
+      - name: Piloto real de un único departamento
+        env:
+          SOLO: resumen
+        run: python3 operaciones/modelo_local.py
+      - name: Guardar informe para revisión humana
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sysd-qwen-una-prueba-real-${{ github.run_number }}
+          path: salida_modelo/informe.json
+          retention-days: 2
+          if-no-files-found: warn
