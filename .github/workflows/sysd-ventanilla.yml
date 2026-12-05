@@ -1,0 +1,74 @@
+name: SYSD - Hablar con un departamento
+run-name: Consulta SYSD a ${{ inputs.departamento }}
+on:
+  workflow_dispatch:
+    inputs:
+      departamento:
+        description: 'Selecciona a quién enviarle tu orden'
+        required: true
+        type: choice
+        options:
+          - direccion
+          - android
+          - moviles
+          - iphone
+          - diseno
+          - resumen
+          - datos
+          - fechas
+          - puntos
+          - charla
+      mensaje:
+        description: 'Escribe tu orden (sin nombres ni datos privados de clientes)'
+        required: true
+        type: string
+  push:
+    branches: [main]
+    paths:
+      - 'operaciones/consulta_departamento.py'
+      - 'tests/test_consulta_departamento.py'
+      - '.github/workflows/sysd-ventanilla.yml'
+permissions:
+  contents: read
+concurrency:
+  group: sysd-ventanilla
+  cancel-in-progress: false
+jobs:
+  verificar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - name: Probar ventanilla de los diez departamentos
+        run: python3 -m unittest discover -s tests -p 'test_consulta_departamento.py' -v
+  consultar:
+    if: github.event_name == 'workflow_dispatch'
+    needs: verificar
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Compilar motor gratuito
+        run: |
+          git clone --depth=1 https://github.com/ggml-org/llama.cpp.git /tmp/llama.cpp
+          cmake -S /tmp/llama.cpp -B /tmp/llama.cpp/build -DGGML_NATIVE=OFF -DLLAMA_CURL=OFF -DLLAMA_BUILD_TESTS=OFF -DLLAMA_BUILD_EXAMPLES=ON
+          cmake --build /tmp/llama.cpp/build --target llama-cli -j 4
+      - name: Descargar modelo Qwen local
+        run: |
+          curl -fL --retry 2 --max-time 240 -o /tmp/qwen.gguf https://huggingface.co/Qwen/Qwen3-0.6B-GGUF/resolve/main/Qwen3-0.6B-Q8_0.gguf
+          test $(stat -c%s /tmp/qwen.gguf) -gt 500000000
+      - name: Responder a Dirección General
+        env:
+          SYSD_DEPARTAMENTO: ${{ inputs.departamento }}
+          SYSD_MENSAJE: ${{ inputs.mensaje }}
+        run: python3 operaciones/consulta_departamento.py
+      - name: Guardar respuesta y diagnóstico descargables
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: respuesta-sysd-${{ github.run_number }}
+          path: salida_consulta/respuesta.json
+          retention-days: 7
+          if-no-files-found: warn
