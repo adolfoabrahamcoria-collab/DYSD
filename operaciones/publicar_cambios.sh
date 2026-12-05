@@ -38,7 +38,11 @@ for INTENTO in 1 2 3 4; do
         }
       else
         # Aplicar deduplicación contra la cola persistida; usar solo código confiable.
-        python3 "$CODE_ROOT/operaciones/buzon.py" --root "$DATA_ROOT" enviar "$RESPALDO" >/dev/null
+        RESULTADO=$(python3 "$CODE_ROOT/operaciones/buzon.py" --root "$DATA_ROOT" enviar "$RESPALDO")
+        if [[ "$RESULTADO" == *'"DUPLICADO"'* ]]; then
+          echo "Tarea duplicada en la cola; no se volverá a procesar" >&2
+          exit 1
+        fi
       fi
       ;;
     respuesta)
