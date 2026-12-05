@@ -95,12 +95,14 @@ jobs:
           path: salida_respuestas
       - name: Verificar autorización antes de escribir
         run: python3 operaciones/registrar_respuesta.py --artefactos salida_respuestas
+      - name: Calcular estado público después de registrar
+        run: python3 operaciones/estado_publico.py
       - name: Guardar respuestas de revisión en el repositorio
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           if find buzon/respuestas buzon/errores -maxdepth 1 -name '*.json' -type f | grep -q .; then
-            git add -- buzon/respuestas/ buzon/errores/
+            git add -- buzon/respuestas/ buzon/errores/ coordinacion/estado.json
             if ! git diff --cached --quiet; then
               git commit -m "Registrar respuesta interna Qwen pendiente de revisión"
               git push origin HEAD:main
