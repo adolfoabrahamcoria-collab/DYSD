@@ -100,3 +100,24 @@ jobs:
           path: salida_respuestas
       - name: Registrar respuestas y actualizar estado con reintentos
         run: bash operaciones/publicar_cambios.sh respuesta sysd-datos
+
+  avisar_fallo:
+    needs: [responder, registrar]
+    if: always() && github.ref == 'refs/heads/main' && (needs.responder.result == 'failure' || needs.registrar.result == 'failure')
+    permissions:
+      issues: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Crear alerta de fallo sin datos privados
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          TITULO="SYSD: fallo operativo de Qwen"
+          if gh issue list --state open --limit 100 --json title --jq '.[].title' | grep -Fxq "$TITULO"; then
+            echo "Ya existe alerta abierta"
+          else
+            gh issue create --title "$TITULO" --body "Una ejecución automática de Qwen falló. Revisar la corrida: $RUN_URL. No incluir información de clientes en este Issue."
+          fi
