@@ -27,13 +27,15 @@ jobs:
         run: |
           curl -fL --retry 2 --max-time 240 -o /tmp/qwen.gguf https://huggingface.co/Qwen/Qwen3-0.6B-GGUF/resolve/main/Qwen3-0.6B-Q8_0.gguf
           test $(stat -c%s /tmp/qwen.gguf) -gt 500000000
-      - name: Ejecutar análisis real por diez departamentos
+      - name: Diagnosticar salida del departamento resumen
+        env:
+          SOLO: resumen
         run: python3 operaciones/modelo_local.py
       - name: Conservar resultados para revisión
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: sysd-modelo-local-${{ github.run_number }}
-          path: salida_modelo/informe.json
+          path: salida_modelo/
           retention-days: 7
           if-no-files-found: warn

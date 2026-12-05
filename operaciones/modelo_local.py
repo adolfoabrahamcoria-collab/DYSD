@@ -27,6 +27,14 @@ TASKS = [
     ("charla", "Sol Ligero Charla", "dialogo.py"),
 ]
 
+SOLO = os.getenv("SOLO")
+if SOLO:
+    TASKS = [t for t in TASKS if t[0] == SOLO]
+    if not TASKS:
+        raise SystemExit("Departamento SOLO no existe")
+MARCAS = ["Loading model", "available commands", "[Start thinking]",
+          "<think>", "Exiting...", "▄▄", "FIN DE CODIGO"]
+
 results = []
 for ident, department, filename in TASKS:
     src = BASE / "sysd_autonomo" / filename
@@ -48,7 +56,19 @@ for ident, department, filename in TASKS:
         "--reasoning", "off", "--temp", "0.3",
     ]
     try:
-        done = subprocess.run(command, capture_output=True, text=True, timeout=100, check=False)
+        done = subprocess.run(command, capture_output=True, text=True, timeout=100,
+                              check=False, stdin=subprocess.DEVNULL)
+        if SOLO:
+            (OUT / "diagnostico.json").write_text(json.dumps({
+                "departamento": ident,
+                "returncode": done.returncode,
+                "len_stdout": len(done.stdout),
+                "len_stderr": len(done.stderr),
+                "marcas_en_stdout": [m for m in MARCAS if m in done.stdout],
+                "stdout_inicio": repr(done.stdout[:700]),
+                "stdout_final": repr(done.stdout[-700:]),
+                "stderr_final": repr(done.stderr[-1500:]),
+            }, ensure_ascii=False, indent=2), encoding="utf-8")
         text = re.sub(r"\x1b\[[0-9;]*[A-Za-z]", "", done.stdout)
         # Algunas versiones imprimen cabeceras y conversaciones: no aceptarlas como respuesta.
         if "\n> " in text:
