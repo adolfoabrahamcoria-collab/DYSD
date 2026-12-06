@@ -2,7 +2,7 @@ name: SYSD diez departamentos IA
 on:
   push:
     branches: [sysd-prueba-autonoma]
-    paths: ['.github/workflows/sysd-departamentos-ia.yml', 'sysd_autonomo/departamentos_ia.py']
+    paths: ['.github/workflows/sysd-departamentos-ia.yml', 'sysd_autonomo/departamentos_ia.py', 'sysd_autonomo/test_departamentos_ia.py']
 permissions:
   contents: read
 jobs:
@@ -11,10 +11,16 @@ jobs:
     timeout-minutes: 4
     steps:
       - uses: actions/checkout@v4
-      - run: python3 sysd_autonomo/departamentos_ia.py
+        with:
+          persist-credentials: false
+      - name: Validar identificadores y respaldo sin usar API
+        run: python3 -m unittest discover -s sysd_autonomo -p 'test_departamentos_ia.py' -v
+      - name: Generar borradores con control de fallos
+        run: python3 sysd_autonomo/departamentos_ia.py
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: borradores-ia
           path: sysd_autonomo/resultados_ia.json
