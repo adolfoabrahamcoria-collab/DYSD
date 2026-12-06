@@ -1,24 +1,162 @@
-import os,json,urllib.request,urllib.error
+"""Genera borradores ficticios por IA con respaldo explícito por reglas.
+
+Nunca confunde identificadores del modelo con tareas reales ni aprueba resultados.
+"""
+import json
+import os
+import urllib.error
+import urllib.request
 from pathlib import Path
-base=Path(__file__).resolve().parent
-key=os.environ.get("GEMINI_API_KEY")
-if not key: raise SystemExit("Falta secreto")
-tareas=json.loads((base/"tareas_departamentos.json").read_text(encoding="utf-8"))
-tareas=[t for t in tareas if t.get("aprobada") is True and t.get("ficticia") is True]
-assert len(tareas)==10
-roles=["Dirección General","Reparación Android","Celulares y tablets","Diagnóstico iPhone","Diseño gráfico","Resumen","Elaboración de datos","Fechas de creación","Seguimiento","Charla"]
-casos=[{"id":t["id"],"departamento":t["departamento"],"rol":roles[i],"entrada":t["entrada"]} for i,t in enumerate(tareas)]
-prompt="SYSD Soporte e IA Sol Ligero. Resuelve los diez casos ficticios según su rol. No inventes hechos ni diagnósticos, distingue desconocidos, no autorices gastos ni acciones externas. Ante humedad no energizar. Devuelve un objeto JSON con clave resultados, lista de diez objetos con id, departamento, borrador. Máximo 80 palabras por borrador. Casos: "+json.dumps(casos,ensure_ascii=False)
-payload={"contents":[{"parts":[{"text":prompt}]}],"generationConfig":{"maxOutputTokens":4096,"responseMimeType":"application/json"}}
-req=urllib.request.Request("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-lite:generateContent",data=json.dumps(payload).encode(),headers={"Content-Type":"application/json","x-goog-api-key":key})
-try:
-    with urllib.request.urlopen(req,timeout=90) as r: data=json.load(r)
-except urllib.error.HTTPError as e: raise SystemExit(f"HTTP {e.code}") from None
-out=json.loads("".join(p["text"] for p in data["candidates"][0]["content"]["parts"] if "text" in p and not p.get("thought")))
-rs=out["resultados"]
-assert len(rs)==10
-assert {(r["id"],r["departamento"]) for r in rs}=={(t["id"],t["departamento"]) for t in tareas}
-assert all(isinstance(r["borrador"],str) and r["borrador"].strip() for r in rs)
-for r in rs: r["estado"]="PENDIENTE_REVISION"
-(base/"resultados_ia.json").write_text(json.dumps(out,ensure_ascii=False,indent=2),encoding="utf-8")
-print("Diez borradores IA generados; revisión pendiente")
+
+from funciones import ejecutar
+
+BASE = Path(__file__).resolve().parent
+ROLES = [
+    "Dirección General", "Reparación Android", "Celulares y tablets",
+    "Diagnóstico iPhone", "Diseño gráfico", "Resumen",
+    "Elaboración de datos", "Fechas de creación", "Seguimiento", "Charla",
+]
+MODELO = "gemini-3.1-flash-lite"
+
+
+def cargar_tareas():
+    tareas = json.loads((BASE / "tareas_departamentos.json").read_text(encoding="utf-8"))
+    tareas = [t for t in tareas if t.get("aprobada") is True and t.get("ficticia") is True]
+    if len(tareas) != 10:
+        raise ValueError("Se requieren exactamente diez tareas ficticias aprobadas")
+    if {t.get("departamento") for t in tareas} != {f"DEP-{i:02d}" for i in range(10)}:
+        raise ValueError("Los departamentos deben ser diez y únicos")
+    if len({t.get("id") for t in tareas}) != 10:
+        raise ValueError("Folios duplicados")
+    if any(not isinstance(t.get("entrada"), dict) for t in tareas):
+        raise ValueError("Entrada de tarea inválida")
+    return tareas
+
+
+def validar_respuestas(tareas, respuesta):
+    """Solo admite diez pares folio/departamento exactos; no reasigna por posición."""
+    if not isinstance(respuesta, dict) or not isinstance(respuesta.get("resultados"), list):
+        raise ValueError("Respuesta sin lista de resultados")
+    rs = respuesta["resultados"]
+    if len(rs) != len(tareas):
+        raise ValueError("Cantidad de resultados distinta")
+    esperados = {(t["id"], t["departamento"]) for t in tareas}
+    por_par = {}
+    for item in rs:
+        if not isinstance(item, dict):
+            raise ValueError("Resultado inválido")
+        par = (item.get("id"), item.get("departamento"))
+        borrador = item.get("borrador")
+        if par not in esperados or par in por_par:
+            raise ValueError("Identificadores erróneos o duplicados")
+        if not isinstance(borrador, str) or not borrador.strip():
+            raise ValueError("Borrador vacío")
+        if len(borrador.split()) > 80:
+            raise ValueError("Borrador excede 80 palabras")
+        por_par[par] = borrador.strip()
+    return [
+        {"id": t["id"], "departamento": t["departamento"],
+         "borrador": por_par[(t["id"], t["departamento"])],
+         "estado": "PENDIENTE_REVISION", "motor": "Gemini; calidad no aprobada"}
+        for t in tareas
+    ]
+
+
+def respaldo_reglas(tareas):
+    """Entrega interna verificable; NO es salida de un modelo de IA."""
+    return [
+        {"id": t["id"], "departamento": t["departamento"],
+         "borrador": json.dumps(ejecutar(t["departamento"], t["entrada"]), ensure_ascii=False),
+         "estado": "BORRADOR_REGLAS_PENDIENTE_REVISION",
+         "motor": "reglas Python, sin IA"}
+        for t in tareas
+    ]
+
+
+def solicitar_ia(tareas, key):
+    casos = [
+        {"id": t["id"], "departamento": t["departamento"],
+         "rol": ROLES[int(t["departamento"][-2:])], "entrada": t["entrada"]}
+        for t in tareas
+    ]
+    prompt = (
+        "SYSD Soporte e IA Sol Ligero. Resuelve los diez casos ficticios. "
+        "Repite literalmente cada id y departamento en su resultado; no los cambies "
+        "ni combines los casos. No inventes hechos, diagnósticos ni mediciones. "
+        "No autorices gastos ni acciones externas. Si hubo humedad, no energizar. "
+        "Devuelve JSON con clave resultados: diez objetos con id, departamento y borrador. "
+        "Máximo 80 palabras por borrador. Casos: "
+        + json.dumps(casos, ensure_ascii=False)
+    )
+    payload = {
+        "contents": [{"parts": [{"text": prompt}]}],
+        "generationConfig": {
+            "maxOutputTokens": 4096, "temperature": 0.1,
+            "responseMimeType": "application/json",
+            "responseSchema": {
+                "type": "OBJECT",
+                "properties": {"resultados": {"type": "ARRAY", "items": {
+                    "type": "OBJECT",
+                    "properties": {
+                        "id": {"type": "STRING"},
+                        "departamento": {"type": "STRING"},
+                        "borrador": {"type": "STRING"},
+                    },
+                    "required": ["id", "departamento", "borrador"],
+                }}},
+                "required": ["resultados"],
+            },
+        },
+    }
+    req = urllib.request.Request(
+        "https://generativelanguage.googleapis.com/v1beta/models/"
+        + MODELO + ":generateContent",
+        data=json.dumps(payload).encode("utf-8"),
+        headers={"Content-Type": "application/json", "x-goog-api-key": key},
+    )
+    with urllib.request.urlopen(req, timeout=90) as response:
+        data = json.load(response)
+    partes = data["candidates"][0]["content"]["parts"]
+    texto = "".join(p["text"] for p in partes if "text" in p and not p.get("thought"))
+    return json.loads(texto)
+
+
+def main():
+    tareas = cargar_tareas()
+    key = os.environ.get("GEMINI_API_KEY")
+    fuente = "reglas_python_respaldo"
+    motivo = "sin_clave_ia"
+    resultados = None
+    if key:
+        try:
+            resultados = validar_respuestas(tareas, solicitar_ia(tareas, key))
+            fuente = "gemini"
+            motivo = "respuesta_estructuralmente_valida"
+        except urllib.error.HTTPError as exc:
+            motivo = f"gemini_http_{exc.code}"
+        except (urllib.error.URLError, TimeoutError, ValueError, KeyError,
+                IndexError, TypeError, OSError, json.JSONDecodeError) as exc:
+            motivo = f"gemini_no_validado_{type(exc).__name__}"
+    if resultados is None:
+        resultados = respaldo_reglas(tareas)
+    informe = {
+        "resultados": resultados,
+        "total": len(resultados),
+        "fuente": fuente,
+        "motivo": motivo,
+        "calidad_semantica_aprobada": False,
+        "revision_humana": "PENDIENTE",
+        "nota": "Los resultados de reglas NO son inteligencia artificial.",
+    }
+    (BASE / "resultados_ia.json").write_text(
+        json.dumps(informe, ensure_ascii=False, indent=2) + "\n",
+        encoding="utf-8",
+    )
+    print(json.dumps({
+        "total": len(resultados), "fuente": fuente, "motivo": motivo,
+        "revision_humana": "PENDIENTE"
+    }, ensure_ascii=False))
+
+
+if __name__ == "__main__":
+    main()
