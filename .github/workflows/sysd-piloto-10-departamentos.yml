@@ -1,7 +1,7 @@
 name: SYSD - piloto operativo de diez departamentos
 on:
   push:
-    branches: [sysd-piloto-10-departamentos-20261205]
+    branches: [sysd-piloto-10-departamentos-20261205, sysd-estabilizacion-20261205]
     paths:
       - '.github/workflows/sysd-piloto-10-departamentos.yml'
       - 'operaciones/piloto_10_departamentos.py'
@@ -37,7 +37,9 @@ jobs:
         run: |
           curl -fL --retry 2 --max-time 240 -o /tmp/qwen.gguf https://huggingface.co/Qwen/Qwen3-0.6B-GGUF/resolve/main/Qwen3-0.6B-Q8_0.gguf
           echo "9465e63a22add5354d9bb4b99e90117043c7124007664907259bd16d043bb031  /tmp/qwen.gguf" | sha256sum --check
-      - name: Producir diez entregables independientes ficticios
+      - name: Producir entregables ficticios del alcance seleccionado
+        env:
+          SYSD_SOLO: ${{ github.ref_name == 'sysd-estabilizacion-20261205' && 'DEP-05,DEP-08' || '' }}
         run: python3 operaciones/piloto_10_departamentos.py
       - name: Conservar evidencia incluso cuando falle un departamento
         if: always()
