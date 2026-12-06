@@ -1,11 +1,12 @@
 name: SYSD COM-002 - diez departamentos ejecutan por separado
 on:
   push:
-    branches: [sysd-piloto-10-departamentos-20261205]
+    branches: [sysd-piloto-10-departamentos-20261205, sysd-estabilizacion-20261205]
     paths:
       - 'operaciones/mision_independiente_002.py'
       - 'operaciones/mision_independiente_002.json'
       - '.github/workflows/sysd-operacion-10-departamentos.yml'
+      - 'coordinacion/CONTROL_APORTES_SYSD_20261206.md'
   workflow_dispatch:
 permissions:
   contents: read
