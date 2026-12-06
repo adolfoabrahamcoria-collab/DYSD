@@ -1,7 +1,7 @@
 {
-  "folio": "SYSD-COM-002-20261205",
-  "fecha": "2026-12-05",
-  "estado_fuente": "DATOS_INTERNOS_PARA_PRUEBA_SIN_VERIFICACION_EXTERNA",
+  "folio": "SYSD-COM-002-R2-20261206",
+  "fecha": "2026-12-06",
+  "estado_fuente": "SEIS_NEGOCIOS_IDENTIFICADOS_DOS_FUENTES_PRIMARIAS",
   "empresa": "SYSD – Soporte e IA Sol Ligero",
   "lema": "Tu equipo en buenas manos",
   "ubicacion": "Puruándiro, Michoacán",
@@ -14,9 +14,9 @@
     "Inteligencia artificial",
     "Diseño gráfico"
   ],
-  "objetivo": "Preparar una jornada comercial y técnica verificable, sin contacto externo ni publicación",
-  "prospectos_identificados_previamente": 4,
-  "prospectos_validados": 0,
+  "objetivo": "Jornada comercial COM-001 actualizada: seis negocios, dos web oficiales verificadas, sin comunicaciones",
+  "prospectos_identificados_previamente": 6,
+  "prospectos_validados": 2,
   "contactados": 0,
   "interesados": 0,
   "cotizados": 0,
@@ -24,6 +24,6 @@
   "ingresos_atribuidos_mxn": 0,
   "equipo_simulado_android": "Teléfono ficticio que no carga; sin prueba física",
   "equipo_simulado_iphone": "iPhone ficticio con posible exposición a humedad; sin prueba física",
-  "publicidad": "Borrador de texto y especificaciones, no anuncio publicado",
+  "publicidad": "Texto publicitario borrador; lista de seis servicios autorizados; sin publicación",
   "autorizacion": "PENDIENTE_DIRECCION_GENERAL"
 }
