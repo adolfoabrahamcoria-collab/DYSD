@@ -17,7 +17,7 @@ CASOS = [
     ("moviles", {"equipo":"Tablet","falla_reportada":"Pantalla sin imagen"}, "Entrega una ficha de recepción y cotización pendiente, sin inventar precios."),
     ("iphone", {"sintomas":["No enciende"],"historial":"agua"}, "Propón diagnóstico no destructivo y protege Face ID y datos."),
     ("diseno", {"tipo_pieza":"lona triciclo"}, "Entrega el texto y especificación de una lona SYSD de 80 x 40 cm; no afirmes generar una imagen."),
-    ("resumen", {"limite_palabras":25}, "Redacta un resumen ejecutivo breve de los datos institucionales suministrados."),
+    ("resumen", {"limite_palabras":25}, "Redacta un resumen ejecutivo de 20 a 25 palabras de los datos institucionales suministrados."),
     ("datos", {"campos_solicitados":["empresa","ubicacion","lema","dato_inexistente"]}, "Entrega ficha de datos sin completar campos desconocidos."),
     ("fechas", {"consulta_temporal":"fundación"}, "Entrega una ficha cronológica con la fecha oficial proporcionada."),
     ("puntos", {"texto_o_caso":"Caso ficticio: tablet lenta; sin inspección física"}, "Separa lo reportado, lo comprobado y lo pendiente."),
@@ -41,8 +41,9 @@ def run():
             base = ejecutar(ident, entrada)
             item["corre"] = True
             item["resultado_reglas"] = base
-            prompt = ("/no_think\nDepartamento " + nombre + " de SYSD. "
-                      "Elabora un entregable en español mexicano de 45 a 90 palabras. "
+            prompt = ("/no_think\nDepartamento " + nombre + " de SYSD. " +
+                      ("Elabora un resumen en español mexicano de 20 a 25 palabras. " if nombre == "resumen" else "Elabora un entregable en español mexicano de 45 a 90 palabras. ") +
+                      
                       "Usa únicamente los datos del caso. No inventes mediciones, precios, acciones ni hechos. "
                       "Caso ficticio, no realizar acciones externas.\nORDEN: " + orden +
                       "\nDATOS: " + json.dumps(base, ensure_ascii=False) + "\nFIN DEL MENSAJE")
@@ -57,6 +58,8 @@ def run():
             item["retorno_motor"] = p.returncode
             if p.returncode == 0:
                 respuesta, motivo = extraer_respuesta(p.stdout, prompt)
+                if motivo == "ok" and nombre == "resumen" and not 20 <= len(respuesta.split()) <= 25:
+                    motivo = "resumen_fuera_de_rango"
                 item["formato_ia"] = motivo == "ok"
                 item["motivo"] = motivo
                 if item["formato_ia"]:
@@ -67,7 +70,7 @@ def run():
             item["motivo"] = type(exc).__name__
         item["estado"] = "BORRADOR_PARA_REVISION" if item["formato_ia"] else "ERROR_O_FORMATO_PENDIENTE"
         (dest / (ident + ".json")).write_text(json.dumps(item, ensure_ascii=False, indent=2)+"\n", encoding="utf-8")
-        resultados.append({k:item[k] for k in ("departamento","nombre","existe","corre","verificado","formato_ia","estado")})
+        resultados.append({k:item[k] for k in ("departamento","nombre","existe","corre","verificado","formato_ia","estado","motivo")})
         print(ident, item["estado"], flush=True)
     informe = {"fecha_utc": ahora(), "total":len(resultados),
                "funciones_ejecutadas":sum(x["corre"] for x in resultados),
