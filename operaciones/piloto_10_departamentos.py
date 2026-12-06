@@ -20,7 +20,7 @@ CASOS = [
     ("resumen", {"limite_palabras":25}, "Redacta un resumen ejecutivo de 20 a 25 palabras de los datos institucionales suministrados."),
     ("datos", {"campos_solicitados":["empresa","ubicacion","lema","dato_inexistente"]}, "Entrega ficha de datos sin completar campos desconocidos."),
     ("fechas", {"consulta_temporal":"fundación"}, "Entrega una ficha cronológica con la fecha oficial proporcionada."),
-    ("puntos", {"texto_o_caso":"Caso ficticio: tablet lenta; sin inspección física"}, "Separa lo reportado, lo comprobado y lo pendiente."),
+    ("puntos", {"texto_o_caso":"Caso ficticio: tablet lenta; sin inspección física"}, "Escribe tres apartados con los encabezados exactos REPORTADO:, COMPROBADO: y PENDIENTE:. No afirmes inspección física."),
     ("charla", {"mensaje_casual":"Quiero organizar mis ideas de trabajo"}, "Propón una idea concreta de organización para el director."),
 ]
 
@@ -31,8 +31,15 @@ def run():
     dest = ROOT / "salida_piloto_departamentos"
     dest.mkdir(exist_ok=True)
     resultados = []
+    seleccion = set(filter(None, os.getenv("SYSD_SOLO", "").split(",")))
+    disponibles = {f"DEP-{i:02d}" for i in range(len(CASOS))}
+    if seleccion - disponibles:
+        raise ValueError("Selección de departamentos desconocida")
+    esperados = len(seleccion or disponibles)
     for i, (nombre, entrada, orden) in enumerate(CASOS):
         ident = f"DEP-{i:02d}"
+        if seleccion and ident not in seleccion:
+            continue
         item = {"departamento": ident, "nombre": nombre, "ficticio": True,
                 "fecha_utc": ahora(), "existe": True, "corre": False,
                 "verificado": False, "formato_ia": False, "calidad_humana": "PENDIENTE",
@@ -51,24 +58,35 @@ def run():
                    "-m", os.getenv("MODEL_FILE", "/tmp/qwen.gguf"), "-p", prompt,
                    "-n","260","-c","3072","-t","4","--single-turn","--simple-io",
                    "--no-display-prompt","--no-show-timings","--reasoning","off","--temp","0.3"]
-            p = subprocess.run(cmd, capture_output=True, text=True, stdin=subprocess.DEVNULL,
-                               timeout=110, check=False)
-            # Solamente se archiva salida bruta de estas entradas ficticias y sin credenciales.
-            (dest / (ident + "-stdout.txt")).write_text(p.stdout, encoding="utf-8")
-            item["retorno_motor"] = p.returncode
-            if p.returncode == 0:
-                respuesta, motivo = extraer_respuesta(p.stdout, prompt)
-                if motivo == "ok" and nombre == "resumen" and not 20 <= len(respuesta.split()) <= 25:
-                    motivo = "resumen_fuera_de_rango"
-                item["formato_ia"] = motivo == "ok"
+            item["intentos"] = []
+            limite = 2 if nombre in ("resumen", "puntos") else 1
+            for intento in range(1, limite + 1):
+                prompt_actual = prompt
+                if intento > 1:
+                    prompt_actual += "\nREINTENTO: respeta exactamente el formato y longitud solicitados. No añadas introducción."
+                cmd_actual = cmd.copy()
+                cmd_actual[cmd_actual.index("-p") + 1] = prompt_actual
+                try:
+                    p = subprocess.run(cmd_actual, capture_output=True, text=True, stdin=subprocess.DEVNULL,
+                                       timeout=110, check=False)
+                    (dest / (ident + f"-intento-{intento}-stdout.txt")).write_text(p.stdout, encoding="utf-8")
+                    item["retorno_motor"] = p.returncode
+                    respuesta, motivo = extraer_respuesta(p.stdout, prompt_actual) if p.returncode == 0 else ("", "error_motor")
+                    if motivo == "ok" and nombre == "resumen" and not 20 <= len(respuesta.split()) <= 25:
+                        motivo = "resumen_fuera_de_rango"
+                    if motivo == "ok" and nombre == "puntos" and not all(x in respuesta.upper() for x in ("REPORTADO:", "COMPROBADO:", "PENDIENTE:")):
+                        motivo = "faltan_apartados"
+                except subprocess.TimeoutExpired:
+                    respuesta, motivo = "", "timeout"
+                item["intentos"].append({"numero": intento, "motivo": motivo})
                 item["motivo"] = motivo
+                item["formato_ia"] = motivo == "ok"
                 if item["formato_ia"]:
                     item["borrador_ia"] = respuesta
-            else:
-                item["motivo"] = "error_motor"
+                    break
         except (OSError, ValueError, TypeError, KeyError, subprocess.TimeoutExpired) as exc:
             item["motivo"] = type(exc).__name__
-        item["estado"] = "BORRADOR_PARA_REVISION" if item["formato_ia"] else "ERROR_O_FORMATO_PENDIENTE"
+        item["estado"] = "BORRADOR_PARA_REVISION" if item["formato_ia"] else "REQUIERE_REVISION_HUMANA"
         (dest / (ident + ".json")).write_text(json.dumps(item, ensure_ascii=False, indent=2)+"\n", encoding="utf-8")
         resultados.append({k:item[k] for k in ("departamento","nombre","existe","corre","verificado","formato_ia","estado","motivo")})
         print(ident, item["estado"], flush=True)
@@ -76,10 +94,11 @@ def run():
                "funciones_ejecutadas":sum(x["corre"] for x in resultados),
                "formato_ia_valido":sum(x["formato_ia"] for x in resultados),
                "calidad_verificada":0, "departamentos":resultados,
+               "alcance": "seleccionado" if seleccion else "completo", "esperados": esperados,
                "nota":"Piloto ficticio: no equivale a producción ni a calidad aprobada."}
     (dest / "estado.json").write_text(json.dumps(informe,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
     print(json.dumps(informe,ensure_ascii=False),flush=True)
-    return 0 if informe["total"] == informe["funciones_ejecutadas"] == informe["formato_ia_valido"] == 10 else 1
+    return 0 if informe["total"] == informe["funciones_ejecutadas"] == informe["formato_ia_valido"] == esperados else 1
 
 if __name__ == "__main__":
     sys.exit(run())
