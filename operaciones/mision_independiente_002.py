@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""SYSD COM-002: diez departamentos ejecutables por separado, sin APIs pagadas.
+"""SYSD COM-002 R2: diez departamentos ejecutables por separado, sin APIs pagadas.
 Cada area procesa la misma orden institucional, conserva su propio artefacto y
 NO contacta clientes, publica ni aprueba gastos. No es IA autonoma.
 """
@@ -89,9 +89,9 @@ def resumen(m):
 
 def datos(m):
     return {
-        "fuente": "COM-001, cifra histórica interna NO comprobada externamente en COM-002",
+        "fuente": "COM-001 y prospectos.json; dos negocios verificados en sus webs oficiales el 2026-12-06",
         "prospectos_en_fuente": m["prospectos_identificados_previamente"],
-        "prospectos_validados": m["prospectos_validados"],
+        "prospectos_con_fuente_primaria": m["prospectos_validados"],
         "tarea": "Validar un medio público de contacto y vigencia antes de proponer un acercamiento",
         "dato_requerido": "URL verificable y fecha de consulta, sin registrar teléfonos privados ni inventar interés",
         "nuevos_contactos_validados": 0,
@@ -111,7 +111,7 @@ def fechas(m):
 def puntos(m):
     indicadores = {
         "identificados_en_fuente": m["prospectos_identificados_previamente"],
-        "validados": m["prospectos_validados"],
+        "con_fuente_primaria": m["prospectos_validados"],
         "contactados": m["contactados"],
         "interesados": m["interesados"],
         "cotizados": m["cotizados"],
@@ -151,7 +151,7 @@ def operar(area, salida):
     if area not in AREAS:
         raise ValueError("Departamento desconocido")
     orden = json.loads(ORDEN.read_text(encoding="utf-8"))
-    assert orden["folio"] == "SYSD-COM-002-20261205"
+    assert orden["folio"] == "SYSD-COM-002-R2-20261206"
     assert len(orden["servicios"]) == 6
     assert orden["autorizacion"] == "PENDIENTE_DIRECCION_GENERAL"
     trabajo = EJECUTORES[area](orden)
