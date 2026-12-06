@@ -1,12 +1,59 @@
-# Desactivado el uso programado de API externa para respetar presupuesto cero.
-# Solo puede iniciarse manualmente; no realiza llamadas de IA.
-name: SYSD IA externa - bloqueada por presupuesto
+# Comprobacion sin API, sin datos privados y sin escribir en el repositorio.
+name: SYSD - control diario sin API
 on:
   workflow_dispatch:
+  push:
+    branches: [sysd-estabilizacion-20261205]
+    paths:
+      - '.github/workflows/sysd-ia-diaria.yml'
+      - 'operaciones/**'
+      - 'tests/**'
+  schedule:
+    - cron: '23 15 * * *'
 permissions:
   contents: read
+concurrency:
+  group: sysd-control-diario-${{ github.ref }}
+  cancel-in-progress: false
 jobs:
-  presupuesto:
+  control:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
-      - run: echo "IA externa no ejecutada. Presupuesto cero: se requiere una alternativa local sin facturacion."
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verificar sintaxis y regresiones
+        run: |
+          python3 -m compileall -q operaciones tests
+          python3 -m unittest discover -s tests -p 'test_*.py' -v
+      - name: Generar cartera de borradores sin IA externa
+        run: python3 operaciones/cartera_departamental.py
+      - name: Validar archivos, estados y huellas
+        run: |
+          python3 - <<'PY'
+          import hashlib, json
+          from pathlib import Path
+          p = Path('salida_cartera')
+          s = json.loads((p/'estado.json').read_text(encoding='utf-8'))
+          assert s['total'] == s['entregables_validos'] == 10
+          assert s['aprobacion_humana'] == 0
+          assert {d['departamento'] for d in s['departamentos']} == {f'DEP-{i:02d}' for i in range(10)}
+          for d in s['departamentos']:
+              assert d['estado'] == 'BORRADOR_PARA_REVISION'
+              assert d['aprobacion_humana'] == 'PENDIENTE'
+              assert hashlib.sha256((p/d['archivo']).read_bytes()).hexdigest() == d['sha256']
+          print('10/10 borradores comprobados; ninguna aprobacion humana.')
+          PY
+      - name: Revisar diseno sin autorizar publicacion
+        run: python3 operaciones/control_calidad_diseno.py
+      - name: Conservar evidencias
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sysd-control-diario
+          path: |
+            salida_cartera/
+            salida_qa_diseno/
+          retention-days: 7
+          if-no-files-found: warn

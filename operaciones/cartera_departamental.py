@@ -5,6 +5,7 @@ import json
 from datetime import datetime, timezone
 from pathlib import Path
 from xml.sax.saxutils import escape
+import xml.etree.ElementTree as ET
 
 EMPRESA = "SYSD – Soporte e IA Sol Ligero"
 LEMA = "Tu equipo en buenas manos"
@@ -115,14 +116,22 @@ def validar(dep, contenido):
     if dep in ("DEP-01", "DEP-03") and "No energizar" not in contenido:
         raise ValueError("falta medida de seguridad")
     if dep == "DEP-04":
-        import xml.etree.ElementTree as ET
-        raiz = ET.fromstring(contenido)
+        try:
+            raiz = ET.fromstring(contenido)
+        except ET.ParseError as exc:
+            raise ValueError("SVG mal formado") from exc
+        ns = "{http://www.w3.org/2000/svg}"
+        if raiz.tag != ns + "svg" or raiz.get("viewBox") != "0 0 1660 860":
+            raise ValueError("raíz o escala SVG incorrecta")
         if (raiz.get("width"), raiz.get("height")) != ("830mm", "430mm"):
             raise ValueError("tamaño total con sangrado incorrecto")
         if raiz.get("data-trim-mm") != "800x400" or raiz.get("data-bleed-mm") != "15":
             raise ValueError("medidas de corte o sangrado ausentes")
-        if len(SERVICIOS) != 6 or any(x not in contenido for x in SERVICIOS):
-            raise ValueError("faltan servicios institucionales")
+        # Solo rótulos de texto del grupo visible generado por lona(), no title/desc.
+        rotulos = ["".join(e.itertext()).strip() for g in raiz.findall(ns + "g")
+                   for e in g.findall(ns + "text")]
+        if len(SERVICIOS) != 6 or any(rotulos.count(x) != 1 for x in SERVICIOS):
+            raise ValueError("faltan o se duplican rótulos institucionales")
         # Validación técnica, no aprobación visual ni autorización para imprimir.
     if dep == "DEP-06":
         ficha = json.loads(contenido)

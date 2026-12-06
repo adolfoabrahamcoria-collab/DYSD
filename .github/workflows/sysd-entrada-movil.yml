@@ -36,6 +36,8 @@ concurrency:
   cancel-in-progress: false
 jobs:
   registrar_entrada:
+    # Las ramas de pruebas no pueden publicar entradas en sysd-datos.
+    if: github.ref == 'refs/heads/main'
     permissions:
       contents: write
       actions: write
