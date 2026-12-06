@@ -1,0 +1,80 @@
+{
+  "folio": "COM-001-CONTROL-20261206",
+  "empresa": "SYSD – Soporte e IA Sol Ligero",
+  "fecha_revision": "2026-12-06",
+  "nota": "Solo datos empresariales publicados. Contactos y clientes reales se gestionan fuera del repositorio público.",
+  "prospectos": [
+    {
+      "id": "COM-001-P01",
+      "nombre": "Imprenta y Papelería Martínez",
+      "sector": "papelería e impresión",
+      "zona": "Centro, Puruándiro, Michoacán",
+      "fuente_url": "https://mxfirmas.com/Imprenta-y-Papeleria-Martinez-4984324",
+      "fuente_primaria_verificada": false,
+      "fecha_verificacion": null,
+      "telefono_publico": null,
+      "estado": "IDENTIFICADO",
+      "propuesta": "Soporte preventivo a computadoras del negocio, previa consulta"
+    },
+    {
+      "id": "COM-001-P02",
+      "nombre": "Papelería Mariot",
+      "sector": "papelería",
+      "zona": "Centro, Puruándiro, Michoacán",
+      "fuente_url": "https://mxfirmas.com/Papeleria-Mariot-4997456",
+      "fuente_primaria_verificada": false,
+      "fecha_verificacion": null,
+      "telefono_publico": null,
+      "estado": "IDENTIFICADO",
+      "propuesta": "Mantenimiento de computadoras y apoyo de diseño"
+    },
+    {
+      "id": "COM-001-P03",
+      "nombre": "Papelería Heidy",
+      "sector": "papelería",
+      "zona": "Puruándiro, Michoacán",
+      "fuente_url": "https://mxfirmas.com/Papeleria-Heidy-4996748",
+      "fuente_primaria_verificada": false,
+      "fecha_verificacion": null,
+      "telefono_publico": null,
+      "estado": "IDENTIFICADO",
+      "propuesta": "Diagnóstico de equipos y soporte informático"
+    },
+    {
+      "id": "COM-001-P04",
+      "nombre": "Ultra Copiado II",
+      "sector": "copiado",
+      "zona": "Centro, Puruándiro, Michoacán",
+      "fuente_url": "https://mxfirmas.com/Ultra-Copiado-II-5023275",
+      "fuente_primaria_verificada": false,
+      "fecha_verificacion": null,
+      "telefono_publico": null,
+      "estado": "IDENTIFICADO",
+      "propuesta": "Revisión preventiva de computadoras, sujeto a necesidad"
+    },
+    {
+      "id": "COM-001-P05",
+      "nombre": "Hotel Don Julio",
+      "sector": "hospedaje",
+      "zona": "Matamoros 252, Centro, Puruándiro, Michoacán",
+      "fuente_url": "https://hoteldonjulio.com/",
+      "fuente_primaria_verificada": true,
+      "fecha_verificacion": "2026-12-06",
+      "telefono_publico": "438 383 6027",
+      "estado": "IDENTIFICADO",
+      "propuesta": "Mantenimiento a computadoras de recepción o diseño, si es relevante"
+    },
+    {
+      "id": "COM-001-P06",
+      "nombre": "Comercial Puruándiro",
+      "sector": "comercio",
+      "zona": "Vicente Guerrero 8, Centro, Puruándiro, Michoacán",
+      "fuente_url": "https://comercialpuruandiro.com/InfoComercial/Nosotros.php",
+      "fuente_primaria_verificada": true,
+      "fecha_verificacion": "2026-12-06",
+      "telefono_publico": "438 383 0569",
+      "estado": "IDENTIFICADO",
+      "propuesta": "Soporte a computadoras administrativas, sin acceso a cobros sin acuerdo"
+    }
+  ]
+}
