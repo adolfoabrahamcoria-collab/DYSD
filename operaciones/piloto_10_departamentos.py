@@ -86,19 +86,32 @@ def run():
                     break
         except (OSError, ValueError, TypeError, KeyError, subprocess.TimeoutExpired) as exc:
             item["motivo"] = type(exc).__name__
-        item["estado"] = "BORRADOR_PARA_REVISION" if item["formato_ia"] else "REQUIERE_REVISION_HUMANA"
+        # Un modelo local con formato defectuoso no debe borrar un borrador
+        # determinista válido. Se conservan ambos estados sin fingir calidad IA.
+        if item["formato_ia"]:
+            item["estado"] = "BORRADOR_PARA_REVISION"
+            item["fuente_entregable"] = "Qwen; revisión humana pendiente"
+        elif item["corre"]:
+            item["estado"] = "BORRADOR_REGLAS_PARA_REVISION"
+            item["fuente_entregable"] = "reglas Python, NO IA"
+        else:
+            item["estado"] = "ERROR_SIN_ENTREGABLE"
+            item["fuente_entregable"] = "ninguna"
         (dest / (ident + ".json")).write_text(json.dumps(item, ensure_ascii=False, indent=2)+"\n", encoding="utf-8")
-        resultados.append({k:item[k] for k in ("departamento","nombre","existe","corre","verificado","formato_ia","estado","motivo")})
+        resultados.append({k:item.get(k) for k in ("departamento","nombre","existe","corre","verificado","formato_ia","estado","motivo","fuente_entregable")})
         print(ident, item["estado"], flush=True)
     informe = {"fecha_utc": ahora(), "total":len(resultados),
                "funciones_ejecutadas":sum(x["corre"] for x in resultados),
                "formato_ia_valido":sum(x["formato_ia"] for x in resultados),
-               "calidad_verificada":0, "departamentos":resultados,
+               "calidad_verificada":0,
+               "entregables_para_revision":sum(x["estado"] in ("BORRADOR_PARA_REVISION", "BORRADOR_REGLAS_PARA_REVISION") for x in resultados),
+               "departamentos":resultados,
                "alcance": "seleccionado" if seleccion else "completo", "esperados": esperados,
-               "nota":"Piloto ficticio: no equivale a producción ni a calidad aprobada."}
+               "nota":"Piloto ficticio: calidad IA y revisión humana pendientes. Los respaldos de reglas NO son resultados IA."}
     (dest / "estado.json").write_text(json.dumps(informe,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
     print(json.dumps(informe,ensure_ascii=False),flush=True)
-    return 0 if informe["total"] == informe["funciones_ejecutadas"] == informe["formato_ia_valido"] == esperados else 1
+    # Éxito de la entrega técnica; la cobertura IA queda informada aparte, nunca aprobada.
+    return 0 if informe["total"] == informe["funciones_ejecutadas"] == informe["entregables_para_revision"] == esperados else 1
 
 if __name__ == "__main__":
     sys.exit(run())
