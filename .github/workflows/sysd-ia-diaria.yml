@@ -1,12 +1,19 @@
-# Desactivado el uso programado de API externa para respetar presupuesto cero.
-# Solo puede iniciarse manualmente; no realiza llamadas de IA.
-name: SYSD IA externa - bloqueada por presupuesto
+# Control de presupuesto SYSD: no llama APIs externas.
+# Ejecucion de prueba solo al cambiar este archivo; nunca gasta ni publica.
+name: SYSD IA externa - guardia sin gastos
 on:
+  push:
+    branches:
+      - sysd-piloto-10-departamentos-20261205
+    paths:
+      - '.github/workflows/sysd-ia-diaria.yml'
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
-  presupuesto:
+  sin_gastos:
     runs-on: ubuntu-latest
+    timeout-minutes: 2
     steps:
-      - run: echo "IA externa no ejecutada. Presupuesto cero: se requiere una alternativa local sin facturacion."
+      - name: Confirmar que el presupuesto cero esta protegido
+        run: echo "SYSD sin acceso a IA externa de pago ni comunicaciones automaticas."
