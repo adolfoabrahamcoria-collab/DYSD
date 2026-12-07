@@ -1,0 +1,32 @@
+{
+  "schema": "sysd-identidad-v1",
+  "empresa": "SYSD – Soporte e IA Sol Ligero",
+  "lema": "Tu equipo en buenas manos",
+  "ubicacion": "Puruándiro, Michoacán",
+  "whatsapp": "443 383 6347",
+  "colores": {
+    "crema": "#f6ebd8",
+    "cafe": "#452e20",
+    "dorado": "#b48944"
+  },
+  "servicios": [
+    "Soporte técnico",
+    "Reparación de computadoras",
+    "Informática",
+    "Telefonía móvil",
+    "Inteligencia artificial",
+    "Diseño gráfico"
+  ],
+  "logotipo": {
+    "descripcion": "Manos doradas sosteniendo un sol tecnológico",
+    "archivo_canonico": null,
+    "estado": "PENDIENTE_VERIFICAR_ARCHIVO_OFICIAL",
+    "regla": "No sustituir por retrato de Sol Ligero ni por logo inventado. No pedir identidad ya documentada; solicitar solo el archivo si falta."
+  },
+  "reglas": [
+    "Usar estos datos institucionales automáticamente en todos los trabajos",
+    "Solicitar únicamente datos específicos de la pieza o encargo",
+    "No publicar ni imprimir sin revisión visual y autorización de Dirección General",
+    "No registrar datos privados de clientes en repositorio público"
+  ]
+}
