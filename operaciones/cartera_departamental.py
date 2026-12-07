@@ -9,6 +9,7 @@ from xml.sax.saxutils import escape
 EMPRESA = "SYSD – Soporte e IA Sol Ligero"
 LEMA = "Tu equipo en buenas manos"
 LUGAR = "Puruándiro, Michoacán"
+CONTACTO = "443 383 6347"
 FUNDACION = "2026-09-01"
 SERVICIOS = ("Soporte técnico", "Reparación de computadoras", "Informática",
              "Telefonía móvil", "Inteligencia artificial", "Diseño gráfico")
@@ -58,6 +59,7 @@ def lona():
         out.append(f'<text x="830" y="{416+i*51}" font-size="39">{escape(servicio)}</text>')
     out.extend([
         '<text x="830" y="726" font-size="30">' + escape(LUGAR) + '</text>',
+        '<text x="830" y="765" font-size="30">WhatsApp: ' + escape(CONTACTO) + '</text>',
         '</g></svg>',
     ])
     return "\n".join(out) + "\n"
