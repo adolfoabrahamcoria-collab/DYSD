@@ -62,8 +62,8 @@ def informe():
         "revision_visual_humana": False,
         "aprobacion_de_direccion": False,
     }
-    if len(textos) != len(SERVICIOS_OFICIALES) + 4:
-        # 4 rotulos de cabecera/cierre: SYSD, subtitulo, lema y ubicacion.
+    if len(textos) != len(SERVICIOS_OFICIALES) + 5:
+        # 5 rotulos: SYSD, subtitulo, lema, ubicacion y contacto.
         comprobaciones["estructura_de_rotulos"] = False
     else:
         comprobaciones["estructura_de_rotulos"] = True
