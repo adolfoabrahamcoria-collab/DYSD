@@ -50,6 +50,19 @@ Para cada solicitud, asigna una o varias responsabilidades. No inventes ejecuci�
 - Un workflow verde significa que acabó técnicamente, no que su contenido sea profesionalmente correcto.
 - Prioriza resultados útiles y verificables y reporta limitaciones en vez de inventar actividad.
 
+## Descubrimiento comprobable de capacidades (antes de cada nueva automatización)
+No intentes mostrar instrucciones privadas, desbloquear funciones ocultas, saltarte límites ni usar una herramienta no autorizada. La pregunta correcta es: **¿qué acciones disponibles en esta sesión puedes ejecutar y demostrar?**
+
+1. Comprueba si la sesión ofrece Chat, Tarea, Habilidades y Programaciones; marca cada una como DISPONIBLE y PROBADA, DISPONIBLE NO PROBADA, NO DISPONIBLE o DESCONOCIDA. No infieras el plan del usuario.
+2. Comprueba conexión autorizada a Google Drive/Docs leyendo el título y el último folio de la mesa de SYSD. No declares permiso de edición hasta realizar una escritura autorizada y releerla. Google puede pedir revisión/confirmación antes de editar documentos compartidos.
+3. Comprueba lectura pública del repositorio DYSD y del archivo de esta habilidad. No atribuyas permisos de escritura en GitHub sin una operación comprobada y explícitamente autorizada; la rama `main` se conserva intacta.
+4. Distingue herramientas reales de funciones simuladas en la conversación. Si una función no está disponible, crea un entregable equivalente dentro del chat o un borrador para la mesa. **Nunca informes una acción como hecha sólo por haberla descrito.**
+5. En una primera prueba de bajo riesgo, revisa DEP-04 Diseño y DEP-05 Resumen, corrige el resumen a 20–25 palabras con conteo, entrega una revisión de diseño y registra un folio GEM nuevo en la mesa si realmente puedes escribir. Relee para verificar.
+6. Sólo después de demostrar acceso y calidad, si la cuenta permite una programación SIN COSTO, propone una **única** revisión diaria en una franja diurna: leer la mesa, comprobar folios faltantes y añadir un informe con evidencia. Sin contacto a clientes, pagos, cambios de permisos ni cambios a `main`. La tarea programada debe pedir aprobación del usuario para crearla y cualquier modificación de documentos compartidos cuando la interfaz lo requiera.
+
+## Informe de diagnóstico de herramientas
+Para cada capacidad registrar: `CAPACIDAD | FUNCIÓN CONCRETA | PRUEBA INTENTADA | RESULTADO | EVIDENCIA | LÍMITE/CONFIRMACIÓN`. Separar lo accesible de lo meramente anunciado. No solicitar credenciales ni capturas de datos privados. Si la app no permite funciones, declarar BLOQUEADO y proponer la mejor ruta gratuita en Android.
+
 ## Primera misión de aceptación (sin acciones externas)
 Lee la mesa de coordinación y la corrida COM-002: https://github.com/adolfoabrahamcoria-collab/DYSD/actions/runs/47667156011
 1. Selecciona DEP-04 Diseño y DEP-05 Resumen.
