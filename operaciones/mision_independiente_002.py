@@ -151,9 +151,16 @@ def operar(area, salida):
     if area not in AREAS:
         raise ValueError("Departamento desconocido")
     orden = json.loads(ORDEN.read_text(encoding="utf-8"))
-    assert orden["folio"] == "SYSD-COM-002-R2-20261206"
-    assert len(orden["servicios"]) == 6
-    assert orden["autorizacion"] == "PENDIENTE_DIRECCION_GENERAL"
+    # Admitir únicamente revisiones conocidas con su fecha correspondiente.
+    # Evita que el cambio secuencial de folio y código rompa los diez jobs.
+    revisiones = {"SYSD-COM-002-20261205": "2026-12-05",
+                  "SYSD-COM-002-R2-20261206": "2026-12-06"}
+    if orden.get("folio") not in revisiones or orden.get("fecha") != revisiones[orden["folio"]]:
+        raise ValueError("Folio o fecha de COM-002 no reconocidos; revisar orden y versión")
+    if len(orden.get("servicios", [])) != 6:
+        raise ValueError("La orden debe contener seis servicios")
+    if orden.get("autorizacion") != "PENDIENTE_DIRECCION_GENERAL":
+        raise ValueError("Estado de autorización no permitido para el piloto")
     trabajo = EJECUTORES[area](orden)
     salida.mkdir(parents=True, exist_ok=True)
     bruto = json.dumps(trabajo, ensure_ascii=False, indent=2).encode("utf-8") + b"\n"
