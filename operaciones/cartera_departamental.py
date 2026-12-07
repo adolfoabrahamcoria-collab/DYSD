@@ -59,7 +59,7 @@ def lona():
         out.append(f'<text x="830" y="{416+i*51}" font-size="39">{escape(servicio)}</text>')
     out.extend([
         '<text x="830" y="726" font-size="30">' + escape(LUGAR) + '</text>',
-        '<text x="830" y="765" font-size="30">WhatsApp: ' + escape(CONTACTO) + '</text>',
+        '<text x="830" y="755" font-size="26">WhatsApp: ' + escape(CONTACTO) + '</text>',
         '</g></svg>',
     ])
     return "\n".join(out) + "\n"
