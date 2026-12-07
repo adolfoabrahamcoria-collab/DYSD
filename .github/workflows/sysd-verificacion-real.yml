@@ -1,0 +1,43 @@
+name: SYSD - prueba verificable de 10 departamentos
+on:
+  push:
+    branches:
+      - sysd-fix-lona-contacto-20261207
+    paths:
+      - 'operaciones/cartera_departamental.py'
+      - 'operaciones/control_calidad_diseno.py'
+      - 'operaciones/mision_independiente_002.json'
+      - '.github/workflows/sysd-verificacion-real.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verificar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Generar entregables de los diez departamentos
+        run: python3 operaciones/cartera_departamental.py --salida salida_cartera
+      - name: Verificar controles de diseño
+        run: python3 operaciones/control_calidad_diseno.py
+      - name: Confirmar cantidad y procedencia de entregables
+        run: |
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          d=json.loads(Path('salida_cartera/estado.json').read_text())
+          assert d['total']==10 and d['entregables_validos']==10
+          assert len({x['departamento'] for x in d['departamentos']})==10
+          assert all(x['motor']=='reglas Python sin IA externa' for x in d['departamentos'])
+          print('10 entregables reproducibles validados; NO equivale a 10 agentes IA autónomos')
+          PY
+      - name: Conservar resultados y auditoría aunque fallen pruebas
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sysd-verificacion-10-departamentos
+          path: |
+            salida_cartera/
+            salida_qa_diseno/
+          if-no-files-found: warn
