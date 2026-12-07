@@ -27,6 +27,21 @@ class TestCarteraCLA013(unittest.TestCase):
         with self.assertRaises(ValueError):
             cartera.validar("DEP-04", svg)
 
+    def test_resumen_de_24_palabras(self):
+        salida = cartera.entregar("DEP-05")
+        cuerpo = salida.rsplit("\n\n", 1)[-1].strip()
+        self.assertEqual(len(cuerpo.split()), 24)
+        for servicio in cartera.SERVICIOS:
+            self.assertIn(servicio.lower(), cuerpo)
+        cartera.validar("DEP-05", salida)
+
+    def test_resumen_rechaza_longitud_incorrecta(self):
+        for cantidad in (19, 26):
+            contenido = cartera.texto("Resumen institucional", " ".join(["texto"] * cantidad))
+            with self.subTest(cantidad=cantidad):
+                with self.assertRaisesRegex(ValueError, "rango"):
+                    cartera.validar("DEP-05", contenido)
+
     def test_lona_normal(self):
         cartera.validar("DEP-04", cartera.lona())
 
