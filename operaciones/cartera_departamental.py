@@ -89,8 +89,10 @@ def entregar(dep):
     if dep == "DEP-04":
         return lona()
     if dep == "DEP-05":
-        return texto("Resumen institucional", f"{EMPRESA}, en {LUGAR}. Servicios: " +
-                     ", ".join(SERVICIOS) + ". Lema: " + LEMA + ".")
+        cuerpo = (f"{EMPRESA}, en {LUGAR}, ofrece " +
+                  ", ".join(servicio.lower() for servicio in SERVICIOS[:-1]) +
+                  " y " + SERVICIOS[-1].lower() + ".")
+        return texto("Resumen institucional", cuerpo)
     if dep == "DEP-06":
         return json.dumps({"empresa": EMPRESA, "ubicacion": LUGAR, "lema": LEMA,
                            "servicios": SERVICIOS, "precios": None,
@@ -133,6 +135,11 @@ def validar(dep, contenido):
         if len(SERVICIOS) != 6 or any(rotulos.count(x) != 1 for x in SERVICIOS):
             raise ValueError("faltan o se duplican rótulos institucionales")
         # Validación técnica, no aprobación visual ni autorización para imprimir.
+    if dep == "DEP-05":
+        # El conteo se hace sobre el cuerpo, no el título ni el aviso de borrador.
+        cuerpo = contenido.rsplit("\n\n", 1)[-1].strip()
+        if not 20 <= len(cuerpo.split()) <= 25:
+            raise ValueError("resumen fuera del rango de 20 a 25 palabras")
     if dep == "DEP-06":
         ficha = json.loads(contenido)
         if ficha["empresa"] != EMPRESA or ficha["precios"] is not None:
