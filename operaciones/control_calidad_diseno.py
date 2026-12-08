@@ -69,7 +69,7 @@ def informe():
         comprobaciones["estructura_de_rotulos"] = True
     basicos = ["svg_parseable", "medidas_finales_80x40_y_sangrado_15mm",
                "seis_servicios_exactos", "identidad_escrita",
-               "lema_y_ubicacion", "sin_servicios_solares", "estructura_de_rotulos"]
+               "lema_y_ubicacion", "contacto_institucional", "sin_servicios_solares", "estructura_de_rotulos"]
     salida = {
         "folio": "SYSD-QA-001-20261205",
         "departamento": "diseno",
