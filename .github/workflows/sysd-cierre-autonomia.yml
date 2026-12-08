@@ -1,0 +1,30 @@
+name: SYSD - cierre de autonomia sin API
+on:
+  push:
+    branches: [sysd-cierre-autonomia-20261208]
+    paths:
+      - 'operaciones/prueba_cierre_autonomia.py'
+      - 'operaciones/buzon.py'
+      - 'operaciones/control_calidad_diseno.py'
+      - '.github/workflows/sysd-cierre-autonomia.yml'
+permissions:
+  contents: read
+jobs:
+  cierre:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Regresiones
+        run: python3 -m unittest discover -s tests -v
+      - name: Prueba integrada sin llamadas externas
+        run: python3 operaciones/prueba_cierre_autonomia.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sysd-cierre-autonomia
+          path: salida_cierre_autonomia/
+          retention-days: 7
+          if-no-files-found: warn
