@@ -26,6 +26,12 @@ def main():
     exigir(resultado["total"] == resultado["entregables_validos"] == 10, "Cartera incompleta")
     for d in resultado["departamentos"]:
         exigir(hashlib.sha256((cartera_out / d["archivo"]).read_bytes()).hexdigest() == d["sha256"], "Huella distinta")
+    ficha = json.loads((cartera_out / "catalogo.json").read_text(encoding="utf-8"))
+    remoto = ficha["diseno_a_distancia"]
+    exigir("WhatsApp privado" in remoto["recepcion"] and "boceto" in remoto["recepcion"], "Recepcion remota")
+    exigir("digital" in remoto["entrega"] and len(remoto["tipos"]) == 5, "Catalogo remoto")
+    protocolo = (ROOT / "protocolos" / "SYSD_REGLA_DEP04_PUBLICIDAD_LOCAL_V1.md").read_text(encoding="utf-8")
+    exigir("SYSD-PERSISTENCIA-DEP04-V2" in protocolo and "No copiar archivos de clientes" in protocolo, "Protocolo remoto")
     informe = diseno.informe()
     exigir(informe["controles_basicos_ok"], "Control tecnico de diseno")
     exigir(informe["controles"]["contacto_institucional"], "Contacto incorrecto")
@@ -57,7 +63,7 @@ def main():
     reporte = {"folio":"SOL-AUTO-002", "fecha_utc":datetime.now(timezone.utc).isoformat(),
                "departamentos_reglas_validados":10, "huellas_validadas":10,
                "diseno":informe, "entrada_sandbox":"REGISTRADO Y ENRUTADO", "duplicado":"RECHAZADO",
-               "entradas_invalidas_rechazadas":rechazados, "escenarios_financieros_cuadrados":3,
+               "entradas_invalidas_rechazadas":rechazados, "escenarios_financieros_cuadrados":3, "diseno_remoto_catalogo_y_protocolo":"VERIFICADOS",
                "llamadas_api":0, "publicaciones_clientes":0, "gastos_iniciados":0,
                "calidad_ia":"NO EVALUADA POR ESTA PRUEBA", "produccion":"NO AUTORIZADA"}
     (out / "informe.json").write_text(json.dumps(reporte, ensure_ascii=False, indent=2), encoding="utf-8")
