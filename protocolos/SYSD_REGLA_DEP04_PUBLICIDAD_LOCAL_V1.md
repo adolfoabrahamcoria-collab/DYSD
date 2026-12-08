@@ -31,3 +31,10 @@ El `SKILL.md` original completo de Gemini no está disponible aquí. No reescrib
 3. Confirmar commit/save del gestor de habilidades y relectura de la definición persistente.
 4. Abrir una nueva conversación Gemini y comprobar que recupera esta regla sin volver a pegarla.
 5. Si falta una prueba, reportar NO VERIFICABLE; nunca afirmar que quedó instalada.
+
+## Ampliación autorizada: diseño gráfico a distancia (2026-12-08)
+SYSD-PERSISTENCIA-DEP04-V2: además de publicidad local e impresa, DEP-04 atiende encargos de diseño a distancia. El cliente puede enviar por WhatsApp una idea, dibujo, fotografía o boceto; DEP-04 prepara una propuesta gráfica real y DEP-00 coordina cotización y entrega digital. No prometer impresión, envío físico, precio, plazo ni revisiones ilimitadas sin acordarlos.
+
+Texto publicitario autorizado para borradores: «¡Tú imaginas, nosotros lo diseñamos! Envíanos por WhatsApp tu idea, dibujo, fotografía o boceto. Diseñamos logotipos, volantes, lonas, tarjetas y publicidad digital. Atención a distancia.» Mantener el contacto institucional, lema y colores documentados.
+
+Flujo: recepción privada de referencia y permiso de uso; definir formato, medidas, texto y destino; cotizar y acordar revisiones; crear pieza visual; verificar legibilidad, ortografía, identidad del cliente, dimensiones y derechos de uso; revisión y entrega digital acordada. No copiar archivos de clientes, datos personales ni bocetos a GitHub público. Para pruebas usar material ficticio. No confundir acuse con entregable. No publicar, imprimir, cobrar ni gastar automáticamente. No prometer conexión automática con WhatsApp ni sincronización de habilidades Gemini: verificar por separado.
