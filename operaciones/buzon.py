@@ -15,7 +15,8 @@ ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]{0,95}$")
 CLAVES = ("de", "para", "asunto", "texto", "responde_a")
 SENSIBLES = (
     re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}"),
-    re.compile(r"(?<!\d)\d{10}(?!\d)"),
+    re.compile(r"(?<!\d)(?:\d[ .()\-]*){9}\d(?!\d)"),
+    re.compile(r"(?<!\d)\d{15}(?!\d)"),
     re.compile(r"(?i)\b(?:gh[pousr]_|github_pat_|sk-[A-Za-z0-9])"),
 )
 
