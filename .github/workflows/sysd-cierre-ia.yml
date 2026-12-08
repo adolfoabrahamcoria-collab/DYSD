@@ -1,0 +1,49 @@
+name: SYSD - regresion de calidad IA sin API
+on:
+  push:
+    branches: [sysd-cierre-ia-20261208]
+    paths:
+      - 'sysd_autonomo/departamentos_ia.py'
+      - '.github/workflows/sysd-cierre-ia.yml'
+permissions:
+  contents: read
+jobs:
+  validar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Probar validacion de borradores sin invocar Gemini
+        run: |
+          cd sysd_autonomo
+          python3 - <<'PY'
+          from departamentos_ia import cargar_tareas, validar_respuestas, respaldo_reglas
+          t = cargar_tareas()
+          buenos = [
+              "Asignar Android a diagnóstico y Diseño a preparar flyer.",
+              "No energizar ni cargar; inspeccionar humedad y batería.",
+              "Ficha: tablet; modelo, serie y falla desconocidos.",
+              "No energizar; inspección física por técnico y protección de Face ID.",
+              "Lona de 80 x 40 cm: SYSD, seis servicios y lema; diseño pendiente de render.",
+              "SYSD ofrece soporte técnico y diseño gráfico en Puruándiro.",
+              "Empresa: SYSD; fundación: 1 de septiembre de 2026.",
+              "Fundación: 1 de septiembre de 2026.",
+              "Reportado: lentitud. Siguiente acción: inspección y diagnóstico.",
+              "Hola. Organiza los pendientes por urgencia y seguridad."
+          ]
+          def respuesta(textos):
+              return {"resultados":[{"id":x["id"],"departamento":x["departamento"],"borrador":s} for x,s in zip(t,textos)]}
+          assert len(validar_respuestas(t,respuesta(buenos))) == 10
+          for i,mal in [(0,"Se procede a la gestión administrativa"),(4,"Se iniciará el proceso de elaboración"),(5,"Se ha recibido la instrucción"),(7,"Se procederá a la búsqueda"),(5,"palabra "*31)]:
+              textos=buenos.copy(); textos[i]=mal
+              try:
+                  validar_respuestas(t,respuesta(textos))
+              except ValueError:
+                  pass
+              else:
+                  raise RuntimeError("Salida insuficiente aceptada")
+          assert len(respaldo_reglas(t)) == 10
+          print("10 borradores de prueba aceptados; 5 casos invalidos rechazados; cero llamadas API. No certifica calidad semantica general.")
+          PY
