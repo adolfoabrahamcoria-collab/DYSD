@@ -95,6 +95,10 @@ def entregar(dep):
     if dep == "DEP-06":
         return json.dumps({"empresa": EMPRESA, "ubicacion": LUGAR, "lema": LEMA,
                            "servicios": SERVICIOS, "precios": None,
+                           "diseno_a_distancia": {"recepcion": "WhatsApp privado: idea, dibujo, fotografía o boceto",
+                                                  "entrega": "digital, según cotización acordada",
+                                                  "tipos": ["logotipos", "volantes", "lonas", "tarjetas", "publicidad digital"],
+                                                  "publicidad": "¡Tú imaginas, nosotros lo diseñamos!"},
                            "estado": "BORRADOR_PARA_REVISION"}, ensure_ascii=False, indent=2) + "\n"
     if dep == "DEP-07":
         return texto("Cronología institucional", f"- {FUNDACION}: fundación de {EMPRESA}.\n"
