@@ -4,6 +4,7 @@ Nunca confunde identificadores del modelo con tareas reales ni aprueba resultado
 """
 import json
 import os
+import re
 import urllib.error
 import urllib.request
 from pathlib import Path
@@ -51,7 +52,9 @@ def validar_respuestas(tareas, respuesta):
             raise ValueError("Identificadores erróneos o duplicados")
         if not isinstance(borrador, str) or not borrador.strip():
             raise ValueError("Borrador vacío")
-        if len(borrador.split()) > 80:
+        if re.search(r"\b(?:se (?:procede|procederá|iniciará)|procediendo|se ha recibido|se ha registrado|a su disposición)\b", borrador, re.I):
+            raise ValueError("Acuse o promesa, no entregable")
+        if len(borrador.split()) > (30 if par[1] == "DEP-05" else 80):
             raise ValueError("Borrador excede 80 palabras")
         por_par[par] = borrador.strip()
     return [
@@ -85,6 +88,13 @@ def solicitar_ia(tareas, key):
         "ni combines los casos. No inventes hechos, diagnósticos ni mediciones. "
         "No autorices gastos ni acciones externas. Si hubo humedad, no energizar. "
         "Devuelve JSON con clave resultados: diez objetos con id, departamento y borrador. "
+        "Entrega el resultado concreto ahora, no acuses de recibo, promesas ni estados de avance. "
+        "DEP-00: asignaciones concretas; DEP-01 y DEP-03: pasos seguros sin energizar; "
+        "DEP-02: ficha con campos desconocidos; DEP-04: especificación y texto de lona, no afirmar imagen creada; "
+        "DEP-05: resumen real máximo 30 palabras; DEP-06: campos y valores; DEP-07: fecha; "
+        "DEP-08: reportado y siguiente acción; DEP-09: respuesta útil. "
+        "Datos institucionales autorizados: SYSD – Soporte e IA Sol Ligero, Puruándiro, Michoacán, "
+        "fundación 1 de septiembre de 2026, lema Tu equipo en buenas manos. "
         "Máximo 80 palabras por borrador. Casos: "
         + json.dumps(casos, ensure_ascii=False)
     )
