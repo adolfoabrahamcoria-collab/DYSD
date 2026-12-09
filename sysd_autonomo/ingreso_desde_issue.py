@@ -108,6 +108,20 @@ def consultar_recibo(origen, entrada, urlopen=urllib.request.urlopen):
     raise ValueError("Demasiados comentarios; revisar paginación antes de generar")
 
 
+def guardar_caso_coordinado(resultado, destino=None):
+    """Escribe el informe en destino explícito, o junto al script en el cron.
+
+    En tests/múltiples carpetas se evita que otra ejecución sobreescriba
+    ROOT/caso_coordinado.json. Sin destino se conserva la ruta del workflow.
+    """
+    carpeta = Path(destino) if destino is not None else ROOT
+    carpeta.mkdir(parents=True, exist_ok=True)
+    salida = carpeta / "caso_coordinado.json"
+    salida.write_text(json.dumps(resultado, ensure_ascii=False, indent=2) + "\n",
+                      encoding="utf-8")
+    return salida
+
+
 def procesar(destino=None, fetcher=descargar_issue, consulta_recibo=consultar_recibo):
     # Fail closed ante red inaccesible, issue editado u origen no comprobado.
     origen = fetcher()
@@ -133,10 +147,7 @@ def procesar(destino=None, fetcher=descargar_issue, consulta_recibo=consultar_re
             "revision_humana": "PENDIENTE",
             "nota": "No regeneró fichas; constancia existente del mismo folio y contenido.",
         }
-        (ROOT / "caso_coordinado.json").write_text(
-            json.dumps(resultado, ensure_ascii=False, indent=2) + "\n",
-            encoding="utf-8",
-        )
+        guardar_caso_coordinado(resultado, destino)
         return resultado
     carpeta = Path(destino) if destino else ROOT / "salida_issue10"
     manifiesto = ejecutar(validada, carpeta)
@@ -166,8 +177,7 @@ def procesar(destino=None, fetcher=descargar_issue, consulta_recibo=consultar_re
         "pendientes": ["Dictamen Claudia", "Aprobación humana", "Integración de cola general",
                        "Registro automático de recibos requiere permiso de escritura", "Ensayo schedule real"],
     }
-    out = ROOT / "caso_coordinado.json"
-    out.write_text(json.dumps(resultado, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    guardar_caso_coordinado(resultado, destino)
     return resultado
 
 
