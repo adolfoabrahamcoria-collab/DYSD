@@ -33,6 +33,27 @@ jobs:
           GITHUB_RUN_ID: ${{ github.run_id }}
           GITHUB_SHA: 6f097b178e3541ad1f5a222c85fac77cb484f5f0
         run: python3 sysd_autonomo/buzon_ficticio.py --salida sysd_autonomo/salida_buzon
+      - name: Verificar salida aprobada antes de archivar
+        run: |
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          p=Path("sysd_autonomo/salida_buzon")
+          estado=json.loads((p/"estado_buzon.json").read_text(encoding="utf-8"))
+          assert estado["calidad_aprobada"] is False
+          assert estado["total_procesados"] == len(estado["procesados"])
+          assert estado["total_sin_cambios"] == len(estado["sin_cambios"])
+          assert estado["total_rechazados"] == len(estado["rechazados"])
+          assert estado["total_procesados"] <= 5
+          for item in estado["procesados"]:
+              path=p/("issue_"+str(item["issue"]))
+              assert len(list(path.glob("DEP-*.json")))==10
+              assert (path/"manifiesto.json").is_file()
+          print("SYSD VALIDACION DE PRODUCCION", {
+              k: estado[k] for k in
+              ["total_procesados","total_sin_cambios","total_rechazados"]
+          })
+          PY
       - name: Guardar evidencia ANTES de emitir recibos
         id: archive
         uses: actions/upload-artifact@v4
