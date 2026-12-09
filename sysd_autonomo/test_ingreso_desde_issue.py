@@ -69,6 +69,27 @@ class TestPuenteIssue(unittest.TestCase):
             r2 = procesar(destino=tmp, fetcher=lambda: validar_issue_publico(dict(EXPECTED)))
             self.assertEqual(r2["total"], 10)
 
+
+    def test_entrada_proviene_del_issue_no_del_json_estatico(self):
+        # Crear un directorio sin entradas_aprobadas/issue_10.json. El ingreso
+        # debe funcionar usando EXCLUSIVAMENTE campos autorizados del issue.
+        from unittest.mock import patch
+        with tempfile.TemporaryDirectory() as tmp:
+            with patch("ingreso_desde_issue.ROOT", Path(tmp)):
+                r = procesar(destino=Path(tmp) / "resultado",
+                             fetcher=lambda: validar_issue_publico(dict(EXPECTED)))
+            self.assertEqual(r["total"], 10)
+            self.assertEqual(r["issue"]["campos_caso"]["sintoma"], "No carga")
+            self.assertFalse((Path(tmp) / "entradas_aprobadas" / "issue_10.json").exists())
+
+    def test_rechaza_artefacto_departamental_alterado(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            fetch = lambda: validar_issue_publico(dict(EXPECTED))
+            procesar(destino=tmp, fetcher=fetch)
+            (Path(tmp) / "DEP-04.json").write_text('{"alterado":true}', encoding="utf-8")
+            with self.assertRaises(ValueError):
+                procesar(destino=tmp, fetcher=fetch)
+
     def test_no_se_usa_clave_api_en_departamentos(self):
         # Código de salida por reglas incluso si existe credencial en el entorno.
         proc = subprocess.run(
