@@ -9,7 +9,7 @@ import os
 import urllib.request
 from pathlib import Path
 
-from ingreso_issue_10 import ejecutar, validar_entrada
+from ingreso_issue_10 import ejecutar, validar_entrada, canonico, sha256
 
 ROOT = Path(__file__).resolve().parent
 API = "https://api.github.com/repos/adolfoabrahamcoria-collab/DYSD/issues/10"
@@ -59,7 +59,56 @@ def descargar_issue(urlopen=urllib.request.urlopen):
     return validar_issue_publico(issue)
 
 
-def procesar(destino=None, fetcher=descargar_issue):
+
+RECIBO_PREFIJO = "SYSD-RECIBO-ISSUE10-v1\n"
+
+
+def consultar_recibo(origen, entrada, urlopen=urllib.request.urlopen):
+    """Busca constancia GitHub estable sin credenciales ni escritura.
+
+    Acepta únicamente el comentario escrito por la cuenta propietaria y con
+    hashes idénticos del issue y la entrada. Nunca ejecuta comentarios.
+    """
+    esperado = sha256(canonico(entrada))
+    for pagina in range(1, 11):
+        api = ("https://api.github.com/repos/adolfoabrahamcoria-collab/"
+               f"DYSD/issues/10/comments?per_page=100&page={pagina}")
+        req = urllib.request.Request(
+            api,
+            headers={"Accept": "application/vnd.github+json",
+                     "User-Agent": "sysd-issue10-receipt/1.0"},
+            method="GET",
+        )
+        with urlopen(req, timeout=20) as resp:
+            lista = json.loads(resp.read(500000).decode("utf-8"))
+        if not isinstance(lista, list):
+            raise ValueError("Comentarios de GitHub inválidos")
+        for item in lista:
+            if not isinstance(item, dict) or (item.get("user") or {}).get("login") != OWNER:
+                continue
+            cuerpo = item.get("body") or ""
+            if not cuerpo.startswith(RECIBO_PREFIJO):
+                continue
+            try:
+                x = json.loads(cuerpo[len(RECIBO_PREFIJO):])
+            except (ValueError, TypeError):
+                continue
+            if (isinstance(x, dict) and x.get("folio") == FOLIO
+                and x.get("numero_issue") == 10
+                and x.get("sha256_cuerpo") == origen["sha256_cuerpo"]
+                and x.get("sha256_entrada") == esperado
+                and x.get("estado") == "GENERADO_Y_ARCHIVADO"
+                and isinstance(x.get("run_id"), int) and x["run_id"] > 0
+                and isinstance(x.get("artefacto_id"), int) and x["artefacto_id"] > 0):
+                return {"run_id": x["run_id"], "artefacto_id": x["artefacto_id"],
+                        "sha256_entrada": esperado, "sha256_cuerpo": origen["sha256_cuerpo"],
+                        "comentario_id": item.get("id")}
+        if len(lista) < 100:
+            return None
+    raise ValueError("Demasiados comentarios; revisar paginación antes de generar")
+
+
+def procesar(destino=None, fetcher=descargar_issue, consulta_recibo=consultar_recibo):
     # Fail closed ante red inaccesible, issue editado u origen no comprobado.
     origen = fetcher()
     # Construir la entrada SOLO a partir del issue validado; el JSON de ejemplo
@@ -70,6 +119,25 @@ def procesar(destino=None, fetcher=descargar_issue):
                "marca": campos["marca"], "modelo": campos["modelo"],
                "sintoma": campos["sintoma"], "pruebas_realizadas": []}
     validada = validar_entrada(entrada)
+    recibo = consulta_recibo(origen, validada)
+    if recibo is not None:
+        resultado = {
+            "folio": FOLIO, "issue": origen,
+            "motor": "GitHub issue y constancia persistente, sin IA externa",
+            "ejecucion": "CONSTANCIA_GITHUB_VERIFICADA",
+            "estado": "SIN_CAMBIOS", "calidad_aprobada": False,
+            "total": 0, "departamentos": [],
+            "sha256_entrada": recibo["sha256_entrada"],
+            "referencia_previa": recibo,
+            "run_id": os.environ.get("GITHUB_RUN_ID", "PRUEBA_LOCAL"),
+            "revision_humana": "PENDIENTE",
+            "nota": "No regeneró fichas; constancia existente del mismo folio y contenido.",
+        }
+        (ROOT / "caso_coordinado.json").write_text(
+            json.dumps(resultado, ensure_ascii=False, indent=2) + "\n",
+            encoding="utf-8",
+        )
+        return resultado
     carpeta = Path(destino) if destino else ROOT / "salida_issue10"
     manifiesto = ejecutar(validada, carpeta)
     fichas = []
@@ -96,7 +164,7 @@ def procesar(destino=None, fetcher=descargar_issue):
         "rama": os.environ.get("GITHUB_REF_NAME", "NO_VERIFICADO"),
         "departamentos": fichas,
         "pendientes": ["Dictamen Claudia", "Aprobación humana", "Integración de cola general",
-                       "Idempotencia persistente entre distintos runners", "Ensayo schedule real"],
+                       "Registro automático de recibos requiere permiso de escritura", "Ensayo schedule real"],
     }
     out = ROOT / "caso_coordinado.json"
     out.write_text(json.dumps(resultado, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
