@@ -1,0 +1,46 @@
+name: SYSD buzón ficticio aprobado - programado
+on:
+  schedule:
+    - cron: '31 */6 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+  issues: write
+concurrency:
+  group: sysd-buzon-ficticio
+  cancel-in-progress: false
+jobs:
+  procesar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 7
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: sysd-prueba-autonoma
+          persist-credentials: false
+      - name: Validar scripts y permisos
+        run: |
+          python3 -m compileall -q sysd_autonomo
+          python3 -m unittest discover -s sysd_autonomo -p 'test_buzon_ficticio.py' -v
+      - name: Procesar solo issues ficticios aprobados
+        env:
+          GITHUB_RUN_ID: ${{ github.run_id }}
+          GITHUB_SHA: ${{ github.sha }}
+        run: python3 sysd_autonomo/buzon_ficticio.py --salida sysd_autonomo/salida_buzon
+      - name: Guardar evidencia ANTES de emitir recibos
+        id: archive
+        uses: actions/upload-artifact@v4
+        with:
+          name: sysd-buzon-ficticio-borradores-no-publicar
+          path: sysd_autonomo/salida_buzon/
+          retention-days: 3
+          if-no-files-found: error
+      - name: Emitir recibos solo si el archivo quedó archivado
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          GITHUB_RUN_ID: ${{ github.run_id }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          ARTIFACT_ID: ${{ steps.archive.outputs.artifact-id }}
+        run: |
+          python3 sysd_autonomo/registrar_recibos.py \
+            sysd_autonomo/salida_buzon/estado_buzon.json "$ARTIFACT_ID"
