@@ -1,11 +1,15 @@
-name: SYSD issue 10 - piloto sin API
+name: SYSD issue 10 - integracion segura sin API
 on:
   push:
     branches: [sysd-issue10-ingreso-20261209]
     paths:
       - '.github/workflows/sysd-issue10-validacion.yml'
       - 'sysd_autonomo/ingreso_issue_10.py'
+      - 'sysd_autonomo/ingreso_desde_issue.py'
+      - 'sysd_autonomo/caso_coordinado.py'
+      - 'sysd_autonomo/departamentos_ia.py'
       - 'sysd_autonomo/test_ingreso_issue_10.py'
+      - 'sysd_autonomo/test_ingreso_desde_issue.py'
       - 'sysd_autonomo/entradas_aprobadas/issue_10.json'
   workflow_dispatch:
 permissions:
@@ -18,19 +22,34 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Validar sintaxis y pruebas de folio
+      - name: Probar integracion sin red y sin API de pago
         run: |
-          python3 -m py_compile sysd_autonomo/ingreso_issue_10.py
-          python3 -m unittest discover -s sysd_autonomo -p 'test_ingreso_issue_10.py' -v
-      - name: Generar diez borradores internos
+          python3 -m compileall -q sysd_autonomo
+          python3 -m unittest discover -s sysd_autonomo -p 'test_ingreso*.py' -v
+      - name: Consumir issue publico real con validacion estricta
+        env:
+          GITHUB_SHA: ${{ github.sha }}
+          GITHUB_RUN_ID: ${{ github.run_id }}
+          GITHUB_REF_NAME: ${{ github.ref_name }}
         run: |
-          python3 sysd_autonomo/ingreso_issue_10.py --salida sysd_autonomo/salida_issue10
-          test -f sysd_autonomo/salida_issue10/estado_issue_10.json
-          test "$(find sysd_autonomo/salida_issue10 -maxdepth 1 -name 'DEP-*.json' | wc -l)" -eq 10
-      - name: Conservar evidencias sin publicarlas
+          python3 sysd_autonomo/caso_coordinado.py
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          p=Path("sysd_autonomo/caso_coordinado.json")
+          r=json.loads(p.read_text(encoding="utf-8"))
+          assert r["issue"]["numero"] == 10 and r["total"] == 10
+          assert len(r["sha256_por_departamento"]) == 10
+          assert all(d["aprobacion_humana"] == "PENDIENTE" for d in r["departamentos"])
+          print("SYSD: issue #10 comprobado en GitHub, 10 borradores, ninguna aprobación inventada.")
+          PY
+      - name: Archivar evidencia interna
         uses: actions/upload-artifact@v4
         with:
-          name: sysd-issue10-borradores-no-publicar
-          path: sysd_autonomo/salida_issue10/
+          name: sysd-issue10-integracion-no-publicar
+          path: |
+            sysd_autonomo/caso_coordinado.json
+            sysd_autonomo/salida_issue10/
+            sysd_autonomo/resultados_ia.json
           retention-days: 3
           if-no-files-found: error
