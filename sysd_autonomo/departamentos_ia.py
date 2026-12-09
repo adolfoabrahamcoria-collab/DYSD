@@ -123,9 +123,11 @@ def solicitar_ia(tareas, key):
 
 def main():
     tareas = cargar_tareas()
-    key = os.environ.get("GEMINI_API_KEY")
+    # Política de presupuesto $0: deshabilitada toda invocación a API de pago.
+    # La presencia accidental de GEMINI_API_KEY no habilita llamadas externas.
+    key = None
     fuente = "reglas_python_respaldo"
-    motivo = "sin_clave_ia"
+    motivo = "API_externa_desactivada_presupuesto_cero"
     resultados = None
     if key:
         try:
