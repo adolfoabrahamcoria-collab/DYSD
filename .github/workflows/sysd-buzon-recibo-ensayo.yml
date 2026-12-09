@@ -1,0 +1,46 @@
+name: SYSD buzón - prueba real de recibo automático
+on:
+  push:
+    branches: [sysd-prueba-autonoma]
+    paths:
+      - '.github/workflows/sysd-buzon-recibo-ensayo.yml'
+      - 'sysd_autonomo/test_buzon_ficticio.py'
+  workflow_dispatch:
+permissions:
+  contents: read
+  issues: write
+concurrency:
+  group: sysd-buzon-ensayo-issue12
+  cancel-in-progress: false
+jobs:
+  probar-recibo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Validar antes de procesar
+        run: python3 -m unittest discover -s sysd_autonomo -p 'test_buzon_ficticio.py' -v
+      - name: Procesar solo entradas explícitamente ficticias
+        env:
+          GITHUB_RUN_ID: ${{ github.run_id }}
+          GITHUB_SHA: ${{ github.sha }}
+        run: python3 sysd_autonomo/buzon_ficticio.py --salida sysd_autonomo/salida_buzon
+      - name: Archivar prueba antes de escribir recibos
+        id: archive
+        uses: actions/upload-artifact@v4
+        with:
+          name: sysd-buzon-recibos-prueba-no-publicar
+          path: sysd_autonomo/salida_buzon/
+          retention-days: 3
+          if-no-files-found: error
+      - name: Emitir recibo en issue (no cliente)
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          GITHUB_RUN_ID: ${{ github.run_id }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          ARTIFACT_ID: ${{ steps.archive.outputs.artifact-id }}
+        run: |
+          python3 sysd_autonomo/registrar_recibos.py \
+            sysd_autonomo/salida_buzon/estado_buzon.json "$ARTIFACT_ID"
