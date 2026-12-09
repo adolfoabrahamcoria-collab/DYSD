@@ -131,6 +131,28 @@ class TestBuzon(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "duplicado"):
                 run(tmp, getter=lambda path: [ISSUE, issue2])
 
+    def test_distintas_categorias_se_enrutan_sin_inventar_reparacion(self):
+        from buzon_ficticio import make_departments
+        for categoria, marca, especialista in (
+            ("android_no_enciende", "Samsung", "DEP-01"),
+            ("iphone_pantalla", "Apple", "DEP-03"),
+            ("pc_lenta", "Computadora", "DEP-02"),
+        ):
+            with self.subTest(categoria=categoria):
+                data = dict(DATA, categoria=categoria, marca=marca)
+                issue = dict(ISSUE, body=PREFIX + canonical(data))
+                task = validate(issue)
+                self.assertIsNotNone(task)
+                deps = make_departments(task)
+                self.assertEqual(len(deps), 10)
+                self.assertIsNone(deps["DEP-02"]["datos"]["precio_reparacion_mxn"])
+                self.assertFalse(deps["DEP-04"]["datos"]["arte_final"])
+                self.assertFalse(deps["DEP-09"]["datos"]["enviado"])
+                if especialista == "DEP-03":
+                    self.assertEqual(deps["DEP-01"]["datos"]["tipo"], "NO_APLICA")
+                if especialista != "DEP-03":
+                    self.assertEqual(deps["DEP-03"]["datos"]["tipo"], "NO_APLICA")
+
     def test_recibo_despues_de_archivar_y_no_antes(self):
         with tempfile.TemporaryDirectory() as tmp:
             with patch.dict(os.environ, {"GITHUB_RUN_ID": "8520",
