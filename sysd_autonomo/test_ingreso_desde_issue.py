@@ -154,6 +154,21 @@ class TestPuenteIssue(unittest.TestCase):
             self.assertFalse((Path(tmp) / "salida").exists())
             self.assertTrue((Path(tmp) / "caso_coordinado.json").exists())
 
+    def test_error_en_comentarios_falla_cerrada(self):
+        import urllib.error
+        from ingreso_issue_10 import validar_entrada
+        origen = validar_issue_publico(dict(EXPECTED))
+        entrada = validar_entrada({
+            "folio": "SYSD-AUTO-20261209", "issue": 10,
+            "origen": origen["url"], "tipo_caso": "ficticio",
+            "aprobado_para_simulacion": True, "marca": "Samsung",
+            "modelo": "DESCONOCIDO", "sintoma": "No carga",
+            "pruebas_realizadas": []})
+        def falla(req, timeout=20):
+            raise urllib.error.URLError("Bloqueado")
+        with self.assertRaises(urllib.error.URLError):
+            consultar_recibo(origen, entrada, urlopen=falla)
+
     def test_no_se_usa_clave_api_en_departamentos(self):
         # Código de salida por reglas incluso si existe credencial en el entorno.
         proc = subprocess.run(
