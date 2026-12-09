@@ -47,11 +47,16 @@ jobs:
           caso=json.loads((p/"caso_coordinado.json").read_text(encoding="utf-8"))
           assert ia["fuente"]=="reglas_python_respaldo"
           assert ia["total"]==10 and ia["calidad_semantica_aprobada"] is False
-          assert caso["issue"]["numero"]==10 and caso["total"]==10
-          assert caso["motor"]=="Python determinista sin IA externa"
-          assert len(caso["sha256_por_departamento"]) == 10
+          assert caso["issue"]["numero"]==10
           assert caso["calidad_aprobada"] is False
-          print("CADENA_VERIFICADA: 4 archivos originales; 10 borradores issue #10; IA externa no ejecutada.")
+          if caso["estado"] == "SIN_CAMBIOS":
+              assert caso["total"] == 0 and caso["referencia_previa"]["run_id"] > 0
+              print("CADENA_VERIFICADA: issue #10 ya archivado; no se crearon fichas duplicadas.")
+          else:
+              assert caso["total"] == 10
+              assert caso["motor"] == "Python determinista sin IA externa"
+              assert len(caso["sha256_por_departamento"]) == 10
+              print("CADENA_VERIFICADA: issue #10 originado en GitHub, 10 borradores sin IA externa.")
           PY
       - name: Guardar evidencias sin publicar
         uses: actions/upload-artifact@v4
