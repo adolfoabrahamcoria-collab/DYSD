@@ -1,4 +1,5 @@
 name: SYSD periódico
+# Conserva presupuesto sin inyectar secretos a procesos Python sin IA.
 on:
   schedule:
     - cron: '17 */6 * * *'
@@ -21,11 +22,7 @@ jobs:
       - run: python3 sysd_autonomo/ejecutar_cola.py
       - run: python3 sysd_autonomo/bus.py
       - run: python3 sysd_autonomo/departamentos_ia.py
-        env:
-          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
       - run: python3 sysd_autonomo/caso_coordinado.py
-        env:
-          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
       - uses: actions/upload-artifact@v4
         with:
           name: resultados-sysd
