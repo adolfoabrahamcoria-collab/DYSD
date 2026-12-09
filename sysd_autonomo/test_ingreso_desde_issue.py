@@ -9,7 +9,7 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from ingreso_desde_issue import descargar_issue, procesar, validar_issue_publico
+from ingreso_desde_issue import descargar_issue, procesar, validar_issue_publico, consultar_recibo, RECIBO_PREFIJO
 
 ROOT = Path(__file__).resolve().parent
 BODY = ("Encargo de prueba sin datos reales. Caso ficticio Samsung sin carga, "
@@ -58,7 +58,8 @@ class TestPuenteIssue(unittest.TestCase):
 
     def test_diez_departamentos_desde_issue_ficticio(self):
         with tempfile.TemporaryDirectory() as tmp:
-            r = procesar(destino=tmp, fetcher=lambda: validar_issue_publico(dict(EXPECTED)))
+            r = procesar(destino=tmp, fetcher=lambda: validar_issue_publico(dict(EXPECTED)),
+                             consulta_recibo=lambda *_: None)
             self.assertEqual(r["total"], 10)
             self.assertEqual(len(r["departamentos"]), 10)
             self.assertEqual(r["run_id"], os.environ.get("GITHUB_RUN_ID", "PRUEBA_LOCAL"))
@@ -66,7 +67,8 @@ class TestPuenteIssue(unittest.TestCase):
             for d in r["departamentos"]:
                 self.assertEqual(d["estado"], "BORRADOR_PENDIENTE_REVISION")
                 self.assertIn(d["departamento"] + ".json", r["sha256_por_departamento"])
-            r2 = procesar(destino=tmp, fetcher=lambda: validar_issue_publico(dict(EXPECTED)))
+            r2 = procesar(destino=tmp, fetcher=lambda: validar_issue_publico(dict(EXPECTED)),
+                             consulta_recibo=lambda *_: None)
             self.assertEqual(r2["total"], 10)
 
 
@@ -77,7 +79,8 @@ class TestPuenteIssue(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             with patch("ingreso_desde_issue.ROOT", Path(tmp)):
                 r = procesar(destino=Path(tmp) / "resultado",
-                             fetcher=lambda: validar_issue_publico(dict(EXPECTED)))
+                             fetcher=lambda: validar_issue_publico(dict(EXPECTED)),
+                             consulta_recibo=lambda *_: None)
             self.assertEqual(r["total"], 10)
             self.assertEqual(r["issue"]["campos_caso"]["sintoma"], "No carga")
             self.assertFalse((Path(tmp) / "entradas_aprobadas" / "issue_10.json").exists())
@@ -85,10 +88,71 @@ class TestPuenteIssue(unittest.TestCase):
     def test_rechaza_artefacto_departamental_alterado(self):
         with tempfile.TemporaryDirectory() as tmp:
             fetch = lambda: validar_issue_publico(dict(EXPECTED))
-            procesar(destino=tmp, fetcher=fetch)
+            procesar(destino=tmp, fetcher=fetch, consulta_recibo=lambda *_: None)
             (Path(tmp) / "DEP-04.json").write_text('{"alterado":true}', encoding="utf-8")
             with self.assertRaises(ValueError):
-                procesar(destino=tmp, fetcher=fetch)
+                procesar(destino=tmp, fetcher=fetch, consulta_recibo=lambda *_: None)
+
+
+    def test_recibo_persistente_valido_reconocido(self):
+        from ingreso_issue_10 import canonico, sha256
+        origen = validar_issue_publico(dict(EXPECTED))
+        entrada = {"folio": "SYSD-AUTO-20261209", "issue": 10,
+                   "origen": origen["url"], "tipo_caso": "ficticio",
+                   "aprobado_para_simulacion": True, "marca": "Samsung",
+                   "modelo": "DESCONOCIDO", "sintoma": "No carga",
+                   "pruebas_realizadas": []}
+        recibo = {
+            "folio": entrada["folio"], "numero_issue": 10,
+            "sha256_cuerpo": origen["sha256_cuerpo"],
+            "sha256_entrada": sha256(canonico(entrada)),
+            "estado": "GENERADO_Y_ARCHIVADO",
+            "run_id": 1234, "artefacto_id": 5678,
+        }
+        def fake(req, timeout=20):
+            self.assertIn("/issues/10/comments", req.full_url)
+            lista = [{"id": 99, "user": {"login": "otro"},
+                      "body": RECIBO_PREFIJO + json.dumps(recibo)},
+                     {"id": 100, "user": {"login": "adolfoabrahamcoria-collab"},
+                      "body": RECIBO_PREFIJO + json.dumps(recibo)}]
+            return Response(json.dumps(lista).encode("utf-8"))
+        result = consultar_recibo(origen, entrada, urlopen=fake)
+        self.assertEqual(result["run_id"], 1234)
+        self.assertEqual(result["comentario_id"], 100)
+
+    def test_recibo_hash_distinto_no_bloquea_nueva_entrada(self):
+        from ingreso_issue_10 import canonico, sha256
+        origen = validar_issue_publico(dict(EXPECTED))
+        entrada = {"folio": "SYSD-AUTO-20261209", "issue": 10,
+                   "origen": origen["url"], "tipo_caso": "ficticio",
+                   "aprobado_para_simulacion": True, "marca": "Samsung",
+                   "modelo": "DESCONOCIDO", "sintoma": "No carga",
+                   "pruebas_realizadas": []}
+        x = {"folio": entrada["folio"], "numero_issue": 10,
+             "sha256_cuerpo": "0" * 64, "sha256_entrada": sha256(canonico(entrada)),
+             "estado": "GENERADO_Y_ARCHIVADO", "run_id": 1234, "artefacto_id": 5678}
+        def fake(req, timeout=20):
+            return Response(json.dumps([{"user": {"login": "adolfoabrahamcoria-collab"},
+                                        "body": RECIBO_PREFIJO + json.dumps(x)}]).encode("utf-8"))
+        self.assertIsNone(consultar_recibo(origen, entrada, urlopen=fake))
+
+    def test_recibo_omite_fichas_nuevas_en_otra_corrida(self):
+        from unittest.mock import patch
+        from ingreso_issue_10 import canonico, sha256
+        origen = validar_issue_publico(dict(EXPECTED))
+        with tempfile.TemporaryDirectory() as tmp:
+            with patch("ingreso_desde_issue.ROOT", Path(tmp)):
+                r = procesar(destino=Path(tmp) / "salida",
+                             fetcher=lambda: origen,
+                             consulta_recibo=lambda o, e: {"run_id": 1234,
+                                 "artefacto_id": 5678,
+                                 "sha256_entrada": sha256(canonico(e)),
+                                 "sha256_cuerpo": o["sha256_cuerpo"],
+                                 "comentario_id": 9})
+            self.assertEqual(r["estado"], "SIN_CAMBIOS")
+            self.assertEqual(r["total"], 0)
+            self.assertFalse((Path(tmp) / "salida").exists())
+            self.assertTrue((Path(tmp) / "caso_coordinado.json").exists())
 
     def test_no_se_usa_clave_api_en_departamentos(self):
         # Código de salida por reglas incluso si existe credencial en el entorno.
