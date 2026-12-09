@@ -1,1 +1,14 @@
-
+# Archivo histórico vacío convertido en prueba manual controlada.
+# El procesador operativo se valida en sysd-prueba-autonoma.
+name: SYSD procesador legado - verificacion manual
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  estado:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Informar politica de produccion
+        run: echo "Workflow legado sin ejecucion automatica; el buzon programado es sysd-buzon-programado.yml"
