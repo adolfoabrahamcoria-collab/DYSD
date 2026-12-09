@@ -65,7 +65,7 @@ class TestPuenteIssue(unittest.TestCase):
             self.assertFalse(r["calidad_aprobada"])
             for d in r["departamentos"]:
                 self.assertEqual(d["estado"], "BORRADOR_PENDIENTE_REVISION")
-                self.assertIn(d["departamento"], r["sha256_por_departamento"])
+                self.assertIn(d["departamento"] + ".json", r["sha256_por_departamento"])
             r2 = procesar(destino=tmp, fetcher=lambda: validar_issue_publico(dict(EXPECTED)))
             self.assertEqual(r2["total"], 10)
 
