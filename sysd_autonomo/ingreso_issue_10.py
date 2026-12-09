@@ -92,7 +92,11 @@ def entregables(d):
 
 
 def ejecutar(entrada, salida):
-    d = validar_entrada(json.loads(Path(entrada).read_text(encoding="utf-8")))
+    # Acepta un diccionario ya validado desde el issue o un JSON local de pruebas.
+    if isinstance(entrada, dict):
+        d = validar_entrada(entrada)
+    else:
+        d = validar_entrada(json.loads(Path(entrada).read_text(encoding="utf-8")))
     digest = sha256(canonico(d))
     fichas = entregables(d)
     if set(fichas) != {f"DEP-{i:02d}" for i in range(10)}:
