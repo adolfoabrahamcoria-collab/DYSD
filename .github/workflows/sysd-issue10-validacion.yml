@@ -1,0 +1,36 @@
+name: SYSD issue 10 - piloto sin API
+on:
+  push:
+    branches: [sysd-issue10-ingreso-20261209]
+    paths:
+      - '.github/workflows/sysd-issue10-validacion.yml'
+      - 'sysd_autonomo/ingreso_issue_10.py'
+      - 'sysd_autonomo/test_ingreso_issue_10.py'
+      - 'sysd_autonomo/entradas_aprobadas/issue_10.json'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  simulacion:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Validar sintaxis y pruebas de folio
+        run: |
+          python3 -m py_compile sysd_autonomo/ingreso_issue_10.py
+          python3 -m unittest discover -s sysd_autonomo -p 'test_ingreso_issue_10.py' -v
+      - name: Generar diez borradores internos
+        run: |
+          python3 sysd_autonomo/ingreso_issue_10.py --salida sysd_autonomo/salida_issue10
+          test -f sysd_autonomo/salida_issue10/estado_issue_10.json
+          test "$(find sysd_autonomo/salida_issue10 -maxdepth 1 -name 'DEP-*.json' | wc -l)" -eq 10
+      - name: Conservar evidencias sin publicarlas
+        uses: actions/upload-artifact@v4
+        with:
+          name: sysd-issue10-borradores-no-publicar
+          path: sysd_autonomo/salida_issue10/
+          retention-days: 3
+          if-no-files-found: error
