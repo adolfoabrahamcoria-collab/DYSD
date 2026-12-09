@@ -1,0 +1,44 @@
+name: SYSD buzón - pruebas en rama
+on:
+  push:
+    branches: [sysd-buzon-autonomo-20261209]
+    paths:
+      - '.github/workflows/sysd-buzon-piloto.yml'
+      - 'sysd_autonomo/buzon_ficticio.py'
+      - 'sysd_autonomo/registrar_recibos.py'
+      - 'sysd_autonomo/test_buzon_ficticio.py'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  validacion:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Pruebas sin red y seguridad
+        run: |
+          python3 -m py_compile sysd_autonomo/buzon_ficticio.py sysd_autonomo/registrar_recibos.py
+          python3 -m unittest discover -s sysd_autonomo -p 'test_buzon_ficticio.py' -v
+      - name: Lectura real de bandeja sin emitir comentarios
+        run: |
+          python3 sysd_autonomo/buzon_ficticio.py --salida sysd_autonomo/salida_buzon
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          base=Path("sysd_autonomo/salida_buzon")
+          estado=json.loads((base/"estado_buzon.json").read_text(encoding="utf-8"))
+          assert estado["calidad_aprobada"] is False
+          for item in estado["procesados"]:
+              folder=base/("issue_"+str(item["issue"]))
+              assert len(list(folder.glob("DEP-*.json")))==10
+          print("SYSD BUZON VERIFICADO", {k:estado[k] for k in ["total_procesados","total_sin_cambios","total_rechazados"]})
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sysd-buzon-piloto-sin-publicar
+          path: sysd_autonomo/salida_buzon/
+          retention-days: 3
+          if-no-files-found: error
