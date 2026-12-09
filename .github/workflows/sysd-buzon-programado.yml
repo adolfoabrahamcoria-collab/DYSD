@@ -3,6 +3,10 @@ on:
   schedule:
     - cron: '31 */6 * * *'
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/sysd-buzon-programado.yml'
 permissions:
   contents: read
   issues: write
@@ -16,7 +20,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: sysd-prueba-autonoma
+          # Commit exacto probado, evita ejecutar cambios no revisados de ramas.
+          ref: 6f097b178e3541ad1f5a222c85fac77cb484f5f0
           persist-credentials: false
       - name: Validar scripts y permisos
         run: |
@@ -25,7 +30,7 @@ jobs:
       - name: Procesar solo issues ficticios aprobados
         env:
           GITHUB_RUN_ID: ${{ github.run_id }}
-          GITHUB_SHA: ${{ github.sha }}
+          GITHUB_SHA: 6f097b178e3541ad1f5a222c85fac77cb484f5f0
         run: python3 sysd_autonomo/buzon_ficticio.py --salida sysd_autonomo/salida_buzon
       - name: Guardar evidencia ANTES de emitir recibos
         id: archive
