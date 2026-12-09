@@ -151,8 +151,33 @@ class TestPuenteIssue(unittest.TestCase):
                                  "comentario_id": 9})
             self.assertEqual(r["estado"], "SIN_CAMBIOS")
             self.assertEqual(r["total"], 0)
-            self.assertFalse((Path(tmp) / "salida").exists())
-            self.assertTrue((Path(tmp) / "caso_coordinado.json").exists())
+            self.assertTrue((Path(tmp) / "salida" / "caso_coordinado.json").is_file())
+            self.assertEqual(list((Path(tmp) / "salida").glob("DEP-*.json")), [])
+            self.assertFalse((Path(tmp) / "caso_coordinado.json").exists())
+
+    def test_rutas_aisladas_de_informe_para_dos_destinos(self):
+        from unittest.mock import patch
+        origen = validar_issue_publico(dict(EXPECTED))
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            with patch("ingreso_desde_issue.ROOT", base):
+                a = procesar(destino=base / "A", fetcher=lambda: origen,
+                             consulta_recibo=lambda *_: None)
+                b = procesar(destino=base / "B", fetcher=lambda: origen,
+                             consulta_recibo=lambda *_: {
+                                 "sha256_entrada": a["sha256_entrada"],
+                                 "sha256_cuerpo": origen["sha256_cuerpo"],
+                                 "run_id": 321, "artefacto_id": 654,
+                                 "comentario_id": 42})
+            pa = base / "A" / "caso_coordinado.json"
+            pb = base / "B" / "caso_coordinado.json"
+            self.assertTrue(pa.is_file())
+            self.assertTrue(pb.is_file())
+            self.assertEqual(json.loads(pa.read_text(encoding="utf-8"))["total"], 10)
+            self.assertEqual(json.loads(pb.read_text(encoding="utf-8"))["total"], 0)
+            self.assertFalse((base / "caso_coordinado.json").exists())
+            self.assertEqual(len(list((base / "A").glob("DEP-*.json"))), 10)
+            self.assertEqual(len(list((base / "B").glob("DEP-*.json"))), 0)
 
     def test_error_en_comentarios_falla_cerrada(self):
         import urllib.error
