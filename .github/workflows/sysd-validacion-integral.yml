@@ -1,0 +1,67 @@
+name: SYSD validación integral programador - sin API
+on:
+  push:
+    branches: [sysd-prueba-autonoma]
+    paths:
+      - '.github/workflows/sysd-validacion-integral.yml'
+      - 'sysd_autonomo/*.py'
+      - 'sysd_autonomo/entradas_aprobadas/**'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verificacion:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Pruebas de seguridad, trazabilidad y diez departamentos
+        run: |
+          python3 -m compileall -q sysd_autonomo
+          python3 -m unittest discover -s sysd_autonomo -p 'test_departamentos_ia.py' -v
+          python3 -m unittest discover -s sysd_autonomo -p 'test_ingreso*.py' -v
+      - name: Ejecutar la misma cadena del workflow periódico
+        env:
+          GITHUB_SHA: ${{ github.sha }}
+          GITHUB_RUN_ID: ${{ github.run_id }}
+          GITHUB_REF_NAME: ${{ github.ref_name }}
+        run: |
+          python3 sysd_autonomo/procesador.py
+          python3 sysd_autonomo/funciones.py
+          python3 sysd_autonomo/ejecutar_cola.py
+          python3 sysd_autonomo/bus.py
+          python3 sysd_autonomo/departamentos_ia.py
+          python3 sysd_autonomo/caso_coordinado.py
+      - name: Comprobar artefactos y origen de la simulación
+        run: |
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          p=Path("sysd_autonomo")
+          files=["resultados_departamentos.json","bus_resultados.json","resultados_ia.json","caso_coordinado.json"]
+          for f in files:
+              assert (p/f).is_file(),f
+          ia=json.loads((p/"resultados_ia.json").read_text(encoding="utf-8"))
+          caso=json.loads((p/"caso_coordinado.json").read_text(encoding="utf-8"))
+          assert ia["fuente"]=="reglas_python_respaldo"
+          assert ia["total"]==10 and ia["calidad_semantica_aprobada"] is False
+          assert caso["issue"]["numero"]==10 and caso["total"]==10
+          assert caso["motor"]=="Python determinista sin IA externa"
+          assert len(caso["sha256_por_departamento"]) == 10
+          assert caso["calidad_aprobada"] is False
+          print("CADENA_VERIFICADA: 4 archivos originales; 10 borradores issue #10; IA externa no ejecutada.")
+          PY
+      - name: Guardar evidencias sin publicar
+        uses: actions/upload-artifact@v4
+        with:
+          name: sysd-cadena-verificada
+          path: |
+            sysd_autonomo/resultados_departamentos.json
+            sysd_autonomo/bus_resultados.json
+            sysd_autonomo/resultados_ia.json
+            sysd_autonomo/caso_coordinado.json
+            sysd_autonomo/salida_issue10/
+          if-no-files-found: error
+          retention-days: 3
