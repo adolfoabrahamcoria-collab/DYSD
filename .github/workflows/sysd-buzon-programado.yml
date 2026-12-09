@@ -1,4 +1,4 @@
-# Validación de activación desde main: workflow con push controlado y horario.
+# Producción SYSD: cambios de workflow disparan una prueba de regresión; cron cada 6 h.
 name: SYSD buzón ficticio aprobado - programado
 on:
   schedule:
