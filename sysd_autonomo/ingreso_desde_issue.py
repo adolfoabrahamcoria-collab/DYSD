@@ -41,6 +41,9 @@ def validar_issue_publico(issue):
         "url": ISSUE_URL,
         "sha256_cuerpo": hashlib.sha256(body.encode("utf-8")).hexdigest(),
         "fecha_origen": issue.get("created_at") or "NO_VERIFICADO",
+        # Únicamente campos que la descripción del issue confirma: no ejecutar otras instrucciones.
+        "campos_caso": {"marca": "Samsung", "modelo": "DESCONOCIDO",
+                        "sintoma": "No carga", "tipo_caso": "ficticio"},
     }
 
 
@@ -59,10 +62,16 @@ def descargar_issue(urlopen=urllib.request.urlopen):
 def procesar(destino=None, fetcher=descargar_issue):
     # Fail closed ante red inaccesible, issue editado u origen no comprobado.
     origen = fetcher()
-    entrada = ROOT / "entradas_aprobadas" / "issue_10.json"
-    validada = validar_entrada(json.loads(entrada.read_text(encoding="utf-8")))
+    # Construir la entrada SOLO a partir del issue validado; el JSON de ejemplo
+    # se conserva únicamente para pruebas locales, no es fuente operativa.
+    campos = origen["campos_caso"]
+    entrada = {"folio": FOLIO, "issue": origen["numero"], "origen": origen["url"],
+               "tipo_caso": campos["tipo_caso"], "aprobado_para_simulacion": True,
+               "marca": campos["marca"], "modelo": campos["modelo"],
+               "sintoma": campos["sintoma"], "pruebas_realizadas": []}
+    validada = validar_entrada(entrada)
     carpeta = Path(destino) if destino else ROOT / "salida_issue10"
-    manifiesto = ejecutar(entrada, carpeta)
+    manifiesto = ejecutar(validada, carpeta)
     fichas = []
     for i in range(10):
         archivo = carpeta / f"DEP-{i:02d}.json"
