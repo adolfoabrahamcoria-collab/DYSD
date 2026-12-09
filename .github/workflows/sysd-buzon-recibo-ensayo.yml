@@ -27,6 +27,18 @@ jobs:
           GITHUB_RUN_ID: ${{ github.run_id }}
           GITHUB_SHA: ${{ github.sha }}
         run: python3 sysd_autonomo/buzon_ficticio.py --salida sysd_autonomo/salida_buzon
+      - name: Verificar no duplicación del issue ya archivado
+        run: |
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          p=Path("sysd_autonomo/salida_buzon")
+          r=json.loads((p/"estado_buzon.json").read_text(encoding="utf-8"))
+          assert r["total_procesados"] == 0, "Un folio previo volvió a procesarse"
+          assert r["total_sin_cambios"] >= 1, "No se reconoció el recibo persistente"
+          assert not list(p.glob("issue_*/DEP-*.json")), "No debe haber fichas nuevas"
+          print("SYSD NO_DUPLICADOS_ENTRE_RUNS verificado",r["total_sin_cambios"])
+          PY
       - name: Archivar prueba antes de escribir recibos
         id: archive
         uses: actions/upload-artifact@v4
