@@ -1,5 +1,5 @@
-# Desactivado el uso programado de API externa para respetar presupuesto cero.
-# Solo puede iniciarse manualmente; no realiza llamadas de IA.
+# IA externa desactivada por política de presupuesto adicional cero.
+# Manual, sin uso de servicios de IA de pago.
 name: SYSD IA externa - bloqueada por presupuesto
 on:
   workflow_dispatch:
@@ -8,5 +8,8 @@ permissions:
 jobs:
   presupuesto:
     runs-on: ubuntu-latest
+    timeout-minutes: 2
     steps:
-      - run: echo "IA externa no ejecutada. Presupuesto cero: se requiere una alternativa local sin facturacion."
+      - name: Confirmar bloqueo de IA externa
+        run: |
+          echo "IA externa no ejecutada. Presupuesto cero; no se realizan llamadas externas."
