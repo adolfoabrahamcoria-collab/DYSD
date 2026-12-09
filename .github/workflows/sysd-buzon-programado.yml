@@ -1,3 +1,4 @@
+# Validación de activación desde main: workflow con push controlado y horario.
 name: SYSD buzón ficticio aprobado - programado
 on:
   schedule:
