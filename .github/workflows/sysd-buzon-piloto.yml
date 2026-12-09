@@ -1,7 +1,7 @@
 name: SYSD buzón - pruebas en rama
 on:
   push:
-    branches: [sysd-buzon-autonomo-20261209]
+    branches: [sysd-buzon-autonomo-20261209, sysd-prueba-autonoma]
     paths:
       - '.github/workflows/sysd-buzon-piloto.yml'
       - 'sysd_autonomo/buzon_ficticio.py'
