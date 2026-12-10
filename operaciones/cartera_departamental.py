@@ -116,7 +116,10 @@ def validar(dep, contenido):
         raise ValueError("falta medida de seguridad")
     if dep == "DEP-04":
         import xml.etree.ElementTree as ET
-        raiz = ET.fromstring(contenido)
+        try:
+            raiz = ET.fromstring(contenido)
+        except ET.ParseError as exc:
+            raise ValueError("SVG mal formado") from exc
         if (raiz.get("width"), raiz.get("height")) != ("830mm", "430mm"):
             raise ValueError("tamaño total con sangrado incorrecto")
         if raiz.get("data-trim-mm") != "800x400" or raiz.get("data-bleed-mm") != "15":
