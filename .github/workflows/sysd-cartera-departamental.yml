@@ -23,6 +23,24 @@ jobs:
         run: |
           python3 -m py_compile operaciones/cartera_departamental.py
           python3 operaciones/cartera_departamental.py
+      - name: Regresión SVG mal formado sin detener otros departamentos
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          from tempfile import TemporaryDirectory
+          from unittest.mock import patch
+          from operaciones import cartera_departamental as c
+          original = c.entregar
+          with TemporaryDirectory() as d, patch.object(c, 'entregar', side_effect=lambda dep: '<svg>' if dep == 'DEP-04' else original(dep)):
+              result = c.procesar(Path(d))
+              assert result['total'] == 10
+              assert result['entregables_validos'] == 9
+              by_dep = {x['departamento']: x for x in result['departamentos']}
+              assert by_dep['DEP-04']['estado'] == 'ERROR'
+              assert by_dep['DEP-04']['error'] == 'ValueError'
+              assert by_dep['DEP-09']['validacion_reglas'] is True
+          print('SVG inválido aislado; 9/9 departamentos restantes válidos.')
+          PY
       - name: Verificar archivos y huellas del manifiesto
         run: |
           python3 - <<'PY'
