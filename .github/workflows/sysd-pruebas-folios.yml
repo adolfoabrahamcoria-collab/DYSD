@@ -7,6 +7,7 @@ on:
     paths:
       - 'sysd_autonomo/buzon_ficticio.py'
       - 'sysd_autonomo/test_buzon_ficticio.py'
+      - 'sysd_autonomo/test_diseno_nube.py'
       - 'sysd_autonomo/hab11_control_calidad.py'
       - 'sysd_autonomo/test_hab11_control_calidad.py'
       - '.github/workflows/sysd-pruebas-folios.yml'
