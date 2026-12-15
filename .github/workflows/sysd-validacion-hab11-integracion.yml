@@ -26,7 +26,7 @@ jobs:
           from pathlib import Path
           from sysd_autonomo.buzon_ficticio import make_departments
           from sysd_autonomo.hab11_control_calidad import revisar_buzon
-          task = {"numero": 900001, "url": "https://example.invalid/simulacion", "entrada": {"folio": "SYSD-20261215-TEST", "categoria": "android"}}
+          task = {"numero": 900001, "url": "https://example.invalid/simulacion", "entrada": {"folio": "SYSD-SIM-20261215-901", "categoria": "android"}}
           # Solo probar con el formato real de la categoria cuando coincida con el catalogo.
           from sysd_autonomo.buzon_ficticio import CATEGORIES
           task["entrada"]["categoria"] = next(iter(CATEGORIES))
