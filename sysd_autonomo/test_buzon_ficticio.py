@@ -124,12 +124,27 @@ class TestBuzon(unittest.TestCase):
             report = run(tmp, getter=getter)
             self.assertEqual(report["total_procesados"], 1)
 
-    def test_rechaza_folios_duplicados(self):
+    def test_aisla_folios_duplicados_y_continua_con_folio_unico(self):
         issue2 = dict(ISSUE, number=13,
                       html_url="https://github.com/adolfoabrahamcoria-collab/DYSD/issues/13")
+        data3 = dict(DATA, folio="SYSD-SIM-20261209-003")
+        issue3 = dict(ISSUE, number=14,
+                      html_url="https://github.com/adolfoabrahamcoria-collab/DYSD/issues/14",
+                      body=PREFIX + canonical(data3))
+        def getter(path):
+            if "/issues?" in path:
+                return [ISSUE, issue2, issue3]
+            if "/comments?" in path:
+                return []
+            raise AssertionError(path)
         with tempfile.TemporaryDirectory() as tmp:
-            with self.assertRaisesRegex(ValueError, "duplicado"):
-                run(tmp, getter=lambda path: [ISSUE, issue2])
+            report = run(tmp, getter=getter)
+            self.assertEqual(report["total_procesados"], 1)
+            self.assertEqual(report["total_rechazados"], 2)
+            self.assertEqual(report["procesados"][0]["issue"], 14)
+            self.assertFalse((Path(tmp) / "issue_12").exists())
+            self.assertFalse((Path(tmp) / "issue_13").exists())
+            self.assertTrue((Path(tmp) / "issue_14" / "manifiesto.json").exists())
 
     def test_distintas_categorias_se_enrutan_sin_inventar_reparacion(self):
         from buzon_ficticio import make_departments
