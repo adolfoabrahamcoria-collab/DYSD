@@ -5,6 +5,8 @@ on:
     paths:
       - 'sysd_autonomo/buzon_ficticio.py'
       - 'sysd_autonomo/test_buzon_ficticio.py'
+      - 'sysd_autonomo/hab11_control_calidad.py'
+      - 'sysd_autonomo/test_hab11_control_calidad.py'
       - '.github/workflows/sysd-pruebas-folios.yml'
   workflow_dispatch:
 permissions:
@@ -20,4 +22,4 @@ jobs:
       - name: Verificar sintaxis y pruebas del buzón
         run: |
           python3 -m compileall -q sysd_autonomo
-          python3 -m unittest discover -s sysd_autonomo -p 'test_buzon_ficticio.py' -v
+          python3 -m unittest discover -s sysd_autonomo -p 'test_*.py' -v
