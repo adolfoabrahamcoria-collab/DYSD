@@ -197,9 +197,19 @@ def run(outdir, getter=get_json, max_tasks=5):
         except (ValueError, TypeError) as exc:
             if isinstance(issue, dict) and str(issue.get("body") or "").startswith(PREFIX):
                 errors.append({"issue": issue.get("number"), "error": str(exc)})
-    folios = [t["entrada"]["folio"] for t in validated]
-    if len(folios) != len(set(folios)):
-        raise ValueError("Folio duplicado entre issues; abortar bandeja")
+    # Aislar todos los folios en conflicto sin bloquear encargos independientes.
+    counts = {}
+    for task in validated:
+        folio = task["entrada"]["folio"]
+        counts[folio] = counts.get(folio, 0) + 1
+    unique = []
+    for task in validated:
+        folio = task["entrada"]["folio"]
+        if counts[folio] > 1:
+            errors.append({"issue": task["numero"], "error": "Folio duplicado entre issues; requiere revisión humana"})
+        else:
+            unique.append(task)
+    validated = unique
     pending = []
     skipped = []
     for task in validated:
