@@ -16,17 +16,19 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: sysd-prueba-autonoma
+          ref: sysd-correccion-folios-20261215
           persist-credentials: false
       - name: Validar scripts y permisos
         run: |
           python3 -m compileall -q sysd_autonomo
-          python3 -m unittest discover -s sysd_autonomo -p 'test_buzon_ficticio.py' -v
+          python3 -m unittest discover -s sysd_autonomo -p 'test_*.py' -v
       - name: Procesar solo issues ficticios aprobados
         env:
           GITHUB_RUN_ID: ${{ github.run_id }}
           GITHUB_SHA: ${{ github.sha }}
         run: python3 sysd_autonomo/buzon_ficticio.py --salida sysd_autonomo/salida_buzon
+      - name: HAB-11 revisar los diez departamentos antes de archivar
+        run: python3 sysd_autonomo/hab11_control_calidad.py sysd_autonomo/salida_buzon
       - name: Guardar evidencia ANTES de emitir recibos
         id: archive
         uses: actions/upload-artifact@v4
