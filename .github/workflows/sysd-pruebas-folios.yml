@@ -1,0 +1,23 @@
+name: SYSD prueba de correccion de folios
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'sysd_autonomo/buzon_ficticio.py'
+      - 'sysd_autonomo/test_buzon_ficticio.py'
+      - '.github/workflows/sysd-pruebas-folios.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  pruebas:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verificar sintaxis y pruebas del buzón
+        run: |
+          python3 -m compileall -q sysd_autonomo
+          python3 -m unittest discover -s sysd_autonomo -p 'test_buzon_ficticio.py' -v
