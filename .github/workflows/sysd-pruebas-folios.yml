@@ -1,5 +1,7 @@
 name: SYSD prueba de correccion de folios
 on:
+  push:
+    branches: [sysd-correccion-folios-20261215]
   pull_request:
     branches: [main]
     paths:
