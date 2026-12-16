@@ -1,0 +1,31 @@
+name: SYSD - control comercial sin gastos
+on:
+  push:
+    branches: [sysd-piloto-10-departamentos-20261205]
+    paths:
+      - 'operaciones/comercial/prospectos.json'
+      - 'operaciones/comercial/gestion.py'
+      - 'tests/test_gestion_comercial.py'
+      - '.github/workflows/sysd-control-comercial.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  control:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Probar barreras de datos y reporte
+        run: python3 -m unittest discover -s tests -p 'test_gestion_comercial.py' -v
+      - name: Generar tablero legible en Android
+        run: python3 operaciones/comercial/gestion.py --salida salida_comercial
+      - name: Conservar resumen auditable sin enviar mensajes
+        uses: actions/upload-artifact@v4
+        with:
+          name: sysd-comercial-tablero-publico
+          path: salida_comercial/tablero.md
+          retention-days: 7
+          if-no-files-found: error

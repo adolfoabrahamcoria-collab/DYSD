@@ -1,0 +1,49 @@
+name: SYSD - piloto operativo de diez departamentos
+on:
+  push:
+    branches: [sysd-piloto-10-departamentos-20261205]
+    paths:
+      - '.github/workflows/sysd-piloto-10-departamentos.yml'
+      - 'operaciones/piloto_10_departamentos.py'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: sysd-piloto-10-departamentos
+  cancel-in-progress: false
+jobs:
+  piloto:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Recuperar funciones fijadas de los diez departamentos
+        run: |
+          git fetch --depth=1 origin 0e0fa07b5f313f6d077da236c1fad26dfcdef0f4
+          git checkout 0e0fa07b5f313f6d077da236c1fad26dfcdef0f4 -- sysd_autonomo
+          python3 sysd_autonomo/funciones.py
+          python3 -m py_compile operaciones/piloto_10_departamentos.py
+      - name: Compilar motor local libre fijado
+        run: |
+          git clone --depth=1 https://github.com/ggml-org/llama.cpp.git /tmp/llama.cpp
+          git -C /tmp/llama.cpp fetch --depth=1 origin 0a069810e605f3d5486bfea489164dba46647614
+          git -C /tmp/llama.cpp checkout --detach 0a069810e605f3d5486bfea489164dba46647614
+          test "$(git -C /tmp/llama.cpp rev-parse HEAD)" = "0a069810e605f3d5486bfea489164dba46647614"
+          cmake -S /tmp/llama.cpp -B /tmp/llama.cpp/build -DGGML_NATIVE=OFF -DLLAMA_CURL=OFF -DLLAMA_BUILD_TESTS=OFF -DLLAMA_BUILD_EXAMPLES=ON
+          cmake --build /tmp/llama.cpp/build --target llama-cli -j 4
+      - name: Verificar integridad del modelo sin API
+        run: |
+          curl -fL --retry 2 --max-time 240 -o /tmp/qwen.gguf https://huggingface.co/Qwen/Qwen3-0.6B-GGUF/resolve/main/Qwen3-0.6B-Q8_0.gguf
+          echo "9465e63a22add5354d9bb4b99e90117043c7124007664907259bd16d043bb031  /tmp/qwen.gguf" | sha256sum --check
+      - name: Producir diez entregables independientes ficticios
+        run: python3 operaciones/piloto_10_departamentos.py
+      - name: Conservar evidencia incluso cuando falle un departamento
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sysd-piloto-10-departamentos
+          path: salida_piloto_departamentos/
+          retention-days: 7
+          if-no-files-found: warn

@@ -1,0 +1,41 @@
+name: SYSD COM-002 - diez departamentos ejecutan por separado
+on:
+  push:
+    branches: [sysd-piloto-10-departamentos-20261205]
+    paths:
+      - 'operaciones/mision_independiente_002.py'
+      - 'operaciones/mision_independiente_002.json'
+      - '.github/workflows/sysd-operacion-10-departamentos.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: sysd-com002-diez-areas
+  cancel-in-progress: false
+jobs:
+  departamento:
+    name: COM-002 / ${{ matrix.area }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    strategy:
+      fail-fast: false
+      matrix:
+        area: [direccion, android, moviles, iphone, diseno, resumen, datos, fechas, puntos, charla]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Ejecutar solamente el departamento asignado
+        env:
+          SYSD_AREA: ${{ matrix.area }}
+        run: |
+          python3 -m py_compile operaciones/mision_independiente_002.py
+          python3 operaciones/mision_independiente_002.py --area "$SYSD_AREA" --salida "salida_operacion_002/$SYSD_AREA"
+      - name: Conservar entregable y trazabilidad individuales
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sysd-com002-${{ matrix.area }}
+          path: salida_operacion_002/${{ matrix.area }}/
+          retention-days: 7
+          if-no-files-found: warn
