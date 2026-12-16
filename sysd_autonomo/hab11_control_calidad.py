@@ -13,6 +13,7 @@ def revisar_caso(carpeta):
     carpeta = Path(carpeta)
     errores = []
     datos = {}
+    folios, issues = set(), set()
     for dep in sorted(DEPARTMENTS):
         archivo = carpeta / (dep + ".json")
         try:
@@ -29,17 +30,25 @@ def revisar_caso(carpeta):
             errores.append(f"{dep}: identificador incorrecto")
         if item.get("calidad_aprobada") is not False:
             errores.append(f"{dep}: no se permite aprobar automáticamente")
-        if not isinstance(item.get("datos"), dict) or not item["datos"]:
+        folio, issue = item.get("folio"), item.get("issue")
+        if not isinstance(folio, str) or not folio.strip():
+            errores.append(f"{dep}: folio inválido")
+        else:
+            folios.add(folio)
+        if type(issue) is not int or issue <= 0:
+            errores.append(f"{dep}: issue inválido")
+        else:
+            issues.add(issue)
+        contenido = item.get("datos")
+        if not isinstance(contenido, dict) or not contenido:
             errores.append(f"{dep}: datos vacíos o inválidos")
-    if datos:
-        folios = {x.get("folio") for x in datos.values()}
-        issues = {x.get("issue") for x in datos.values()}
-        if len(folios) != 1 or None in folios or len(issues) != 1 or None in issues:
-            errores.append("Inconsistencia de folio o issue entre departamentos")
-    if datos.get("DEP-04", {}).get("datos", {}).get("publicar_imprimir") is not False:
-        errores.append("Diseño: publicación o impresión no bloqueada")
-    if datos.get("DEP-09", {}).get("datos", {}).get("enviado") is not False:
-        errores.append("Atención: envío no bloqueado")
+            continue
+        if dep == "DEP-04" and contenido.get("publicar_imprimir") is not False:
+            errores.append("Diseño: publicación o impresión no bloqueada")
+        if dep == "DEP-09" and contenido.get("enviado") is not False:
+            errores.append("Atención: envío no bloqueado")
+    if len(folios) > 1 or len(issues) > 1:
+        errores.append("Inconsistencia de folio o issue entre departamentos")
     return {
         "habilidad": "HAB-11",
         "estado": "REQUIERE_CORRECCION" if errores else "APTO_PARA_REVISION_HUMANA",

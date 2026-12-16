@@ -12,6 +12,7 @@ from buzon_ficticio import (
     find_receipt,
 )
 from registrar_recibos import receipts
+from hab11_control_calidad import revisar_buzon
 
 DATA = {"folio": "SYSD-SIM-20261209-002", "tipo": "ficticio",
         "categoria": "android_no_carga", "marca": "Samsung",
@@ -145,6 +146,12 @@ class TestBuzon(unittest.TestCase):
             self.assertFalse((Path(tmp) / "issue_12").exists())
             self.assertFalse((Path(tmp) / "issue_13").exists())
             self.assertTrue((Path(tmp) / "issue_14" / "manifiesto.json").exists())
+
+            control = revisar_buzon(tmp)
+            self.assertEqual(set(control["resultados"]), {"issue_14"})
+            valido = control["resultados"]["issue_14"]
+            self.assertEqual(valido["estado"], "APTO_PARA_REVISION_HUMANA")
+            self.assertFalse(valido["aprobado_para_publicar"])
 
     def test_distintas_categorias_se_enrutan_sin_inventar_reparacion(self):
         from buzon_ficticio import make_departments

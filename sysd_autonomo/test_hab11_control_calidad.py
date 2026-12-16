@@ -1,6 +1,7 @@
 """Pruebas de HAB-11 sin acceso a red ni datos reales."""
 import json
 import tempfile
+from shutil import copytree
 import unittest
 from pathlib import Path
 
@@ -50,6 +51,39 @@ class TestHab11(unittest.TestCase):
             item["datos"]["enviado"] = True
             ruta.write_text(json.dumps(item))
             self.assertEqual(revisar_caso(caso)["estado"], "REQUIERE_CORRECCION")
+
+    def test_error_de_formato_no_interrumpe_el_lote(self):
+        for dep, campo, valor in (
+            ("DEP-00", "folio", []), ("DEP-01", "issue", {}),
+            ("DEP-04", "datos", None), ("DEP-09", "datos", ["enviado"]),
+        ):
+            with self.subTest(dep=dep), tempfile.TemporaryDirectory() as tmp:
+                caso = self.crear(tmp)
+                otro = copytree(caso, Path(tmp) / "issue_13")
+                for ficha in otro.glob("DEP-*.json"):
+                    obj = json.loads(ficha.read_text(encoding="utf-8"))
+                    obj.update(issue=13, folio="SYSD-SIM-20261209-003")
+                    ficha.write_text(json.dumps(obj), encoding="utf-8")
+                ruta = caso / (dep + ".json")
+                obj = json.loads(ruta.read_text(encoding="utf-8"))
+                obj[campo] = valor
+                ruta.write_text(json.dumps(obj), encoding="utf-8")
+                informe = revisar_buzon(tmp)["resultados"]
+                self.assertEqual(informe["issue_12"]["estado"], "REQUIERE_CORRECCION")
+                self.assertTrue(any(dep in mensaje for mensaje in informe["issue_12"]["errores"]))
+                self.assertEqual(informe["issue_13"]["estado"], "APTO_PARA_REVISION_HUMANA")
+                self.assertFalse(informe["issue_13"]["aprobado_para_publicar"])
+
+    def test_identificadores_invalidos_aunque_coincidan(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            caso = self.crear(tmp)
+            for ruta in caso.glob("DEP-*.json"):
+                obj = json.loads(ruta.read_text(encoding="utf-8"))
+                obj.update(folio=" ", issue=True)
+                ruta.write_text(json.dumps(obj), encoding="utf-8")
+            errores = revisar_caso(caso)["errores"]
+            self.assertTrue(any("folio" in e for e in errores))
+            self.assertTrue(any("issue" in e for e in errores))
 
 
 if __name__ == "__main__":
