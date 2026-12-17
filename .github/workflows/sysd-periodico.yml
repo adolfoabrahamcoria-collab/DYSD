@@ -5,6 +5,7 @@ on:
     - cron: '17 */6 * * *'
   workflow_dispatch:
   push:
+    branches: [main]
     paths: ['.github/workflows/sysd-periodico.yml']
 permissions:
   contents: read
@@ -15,7 +16,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: sysd-prueba-autonoma
+          # Commit auditado; no ejecutar una rama mutable.
+          ref: 6f097b178e3541ad1f5a222c85fac77cb484f5f0
           persist-credentials: false
       - run: python3 sysd_autonomo/procesador.py
       - run: python3 sysd_autonomo/funciones.py
