@@ -1,0 +1,68 @@
+name: SYSD - Enviar tarea desde Android
+on:
+  workflow_dispatch:
+    inputs:
+      departamento:
+        description: 'Departamento destinatario'
+        required: true
+        type: choice
+        options:
+          - android
+          - moviles
+          - iphone
+          - diseno
+          - resumen
+          - datos
+          - fechas
+          - puntos
+          - charla
+      asunto:
+        description: 'PÚBLICO al enviarse: NO datos de clientes ni secretos. Máx. 180 caracteres'
+        required: true
+        type: string
+      mensaje:
+        description: 'PÚBLICO ANTES del filtro: NO teléfonos, correos, datos privados ni claves. Máx. 1300 caracteres'
+        required: true
+        type: string
+      confirmar_publico:
+        description: 'Entiendo que el formulario es PÚBLICO ANTES de validarse; no contiene datos privados'
+        required: true
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: sysd-entrada-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  registrar_entrada:
+    permissions:
+      contents: write
+      actions: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+          fetch-depth: 0
+      - name: Validar mensaje y crear entrada publica
+        id: entrada
+        env:
+          DEPARTAMENTO: ${{ inputs.departamento }}
+          ASUNTO: ${{ inputs.asunto }}
+          MENSAJE: ${{ inputs.mensaje }}
+          CONFIRMADO: ${{ inputs.confirmar_publico }}
+        run: python3 operaciones/entrada_movil.py
+      - name: Registrar mensaje y estado con reintentos
+        if: steps.entrada.outputs.nuevo == 'true'
+        env:
+          MID: ${{ steps.entrada.outputs.mensaje_id }}
+        run: bash operaciones/publicar_cambios.sh entrada "$GITHUB_REF_NAME"
+      - name: Solicitar procesamiento a Qwen
+        if: steps.entrada.outputs.nuevo == 'true' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MID: ${{ steps.entrada.outputs.mensaje_id }}
+        run: |
+          gh workflow run sysd-atender-buzon.yml --ref main -f mensaje_id="$MID"

@@ -13,7 +13,9 @@ def registrar(root=BASE, artefactos=None):
     root = Path(root)
     artefactos = Path(artefactos) if artefactos else root / "salida_respuestas"
     carpeta = root / "buzon" / "respuestas"
+    errores = root / "buzon" / "errores"
     carpeta.mkdir(parents=True, exist_ok=True)
+    errores.mkdir(parents=True, exist_ok=True)
     nuevos, omitidos = [], []
     for archivo in sorted(artefactos.glob("re-*.json")):
         match = SAFE.fullmatch(archivo.name)
@@ -29,6 +31,28 @@ def registrar(root=BASE, artefactos=None):
             omitidos.append({"archivo": archivo.name, "motivo": "sin_autorizacion_publica"})
             continue
         resp = json.loads(archivo.read_text(encoding="utf-8"))
+        if resp.get("estado") == "ERROR_QWEN":
+            if (resp.get("id") != archivo.stem
+                    or resp.get("responde_a") != msg["id"]
+                    or resp.get("de") != msg["para"]
+                    or resp.get("para") != "direccion"
+                    or resp.get("modelo") != "Qwen3-0.6B-Q8_0"
+                    or "texto" in resp):
+                omitidos.append({"archivo": archivo.name, "motivo": "error_no_validado"})
+                continue
+            destino_error = errores / (msg["id"] + ".json")
+            if destino_error.exists():
+                omitidos.append({"archivo": archivo.name, "motivo": "error_ya_registrado"})
+                continue
+            # No publicar stdout, rutas ni credenciales potencialmente presentes en diag.
+            registro = {"id": msg["id"], "responde_a": msg["id"],
+                        "estado": "ERROR_QWEN", "modelo": "Qwen3-0.6B-Q8_0",
+                        "diagnostico": "Fallo del motor: consultar logs y artefacto de Actions"}
+            with destino_error.open("x", encoding="utf-8") as f:
+                json.dump(registro, f, ensure_ascii=False, indent=2)
+                f.write("\n")
+            nuevos.append(str(destino_error.relative_to(root)))
+            continue
         if (
             resp.get("id") != archivo.stem
             or resp.get("responde_a") != msg["id"]

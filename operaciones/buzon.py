@@ -13,6 +13,11 @@ DEPTOS = ("direccion", "android", "moviles", "iphone", "diseno", "resumen",
           "datos", "fechas", "puntos", "charla")
 ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]{0,95}$")
 CLAVES = ("de", "para", "asunto", "texto", "responde_a")
+SENSIBLES = (
+    re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}"),
+    re.compile(r"(?<!\d)\d{10}(?!\d)"),
+    re.compile(r"(?i)\b(?:gh[pousr]_|github_pat_|sk-[A-Za-z0-9])"),
+)
 
 
 def validar(m):
@@ -26,6 +31,13 @@ def validar(m):
         valor = m.get(campo)
         if not isinstance(valor, str) or not valor.strip() or len(valor) > maximo:
             raise ValueError("Campo inválido: " + campo)
+    # Rechazo mínimo para repo público. No reemplaza la revisión humana.
+    contenido_publico = "\n".join(
+        valor for clave, valor in m.items()
+        if isinstance(valor, str) and clave not in {"id", "fecha", "responde_a"}
+    )
+    if any(p.search(contenido_publico) for p in SENSIBLES):
+        raise ValueError("Posibles datos personales o credenciales: no publicar")
     responde = m.get("responde_a")
     if responde is not None and (not isinstance(responde, str) or not ID.fullmatch(responde)):
         raise ValueError("responde_a inválido")
@@ -44,13 +56,42 @@ def huella(m):
                                     separators=(",", ":")).encode()).hexdigest()
 
 
+def estado_de(root, mid):
+    """Estado derivado de evidencia persistida; INEXISTENTE si no hay entrada."""
+    if not isinstance(mid, str) or not ID.fullmatch(mid):
+        raise ValueError("ID inválido")
+    carpeta = Path(root) / "buzon"
+    if not (carpeta / "entradas" / (mid + ".json")).is_file():
+        return "INEXISTENTE"
+    revision = carpeta / "revisiones" / (mid + ".json")
+    if revision.is_file():
+        try:
+            datos = json.loads(revision.read_text(encoding="utf-8"))
+            if (datos.get("id") == mid
+                    and datos.get("decision") in {"ACEPTADA", "RECHAZADA"}
+                    and isinstance(datos.get("por"), str)
+                    and datos["por"].strip()):
+                return "REVISADO"
+        except (OSError, ValueError, AttributeError):
+            pass
+    if (carpeta / "respuestas" / ("re-" + mid + ".json")).is_file():
+        return "RESPONDIDO"
+    if (carpeta / "errores" / (mid + ".json")).is_file():
+        return "ERROR"
+    return "NUEVO"
+
+
 def guardar(root, mensaje):
     validar(mensaje)
     entradas = Path(root) / "buzon" / "entradas"
     entradas.mkdir(parents=True, exist_ok=True)
     marca = huella(mensaje)
     for archivo in sorted(entradas.glob("*.json")):
-        existente = validar(json.loads(archivo.read_text(encoding="utf-8")))
+        try:
+            existente = validar(json.loads(archivo.read_text(encoding="utf-8")))
+        except (OSError, ValueError, TypeError) as exc:
+            print(f"ADVERTENCIA: entrada inválida ignorada: {archivo.name}", file=sys.stderr)
+            continue
         if huella(existente) == marca:
             return {"estado": "DUPLICADO", "id": existente["id"]}
         if existente["id"] == mensaje["id"]:
