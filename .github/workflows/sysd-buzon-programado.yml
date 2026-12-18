@@ -22,7 +22,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           # Commit exacto probado, evita ejecutar cambios no revisados de ramas.
-          ref: 7887096ff3a2b62904746d095104b3a6fc58b7a6
+          ref: 7c5a9c321274aae304e92ac75f53dd11e35e1fea
           persist-credentials: false
       - name: Validar scripts y permisos
         run: |
@@ -31,7 +31,8 @@ jobs:
       - name: Procesar solo issues ficticios aprobados
         env:
           GITHUB_RUN_ID: ${{ github.run_id }}
-          GITHUB_SHA: 7887096ff3a2b62904746d095104b3a6fc58b7a6
+          SYSD_ISSUES_TOKEN: ${{ github.token }}
+          GITHUB_SHA: 7c5a9c321274aae304e92ac75f53dd11e35e1fea
         run: python3 sysd_autonomo/buzon_ficticio.py --salida sysd_autonomo/salida_buzon
       - name: HAB-11 revisar diez departamentos antes de archivar
         run: python3 sysd_autonomo/hab11_control_calidad.py sysd_autonomo/salida_buzon
