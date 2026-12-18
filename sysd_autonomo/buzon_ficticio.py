@@ -42,6 +42,9 @@ def get_json(path, urlopen=urllib.request.urlopen):
                  "User-Agent": "SYSD-buzon-ficticio-1.0"},
         method="GET",
     )
+    token = os.environ.get("SYSD_ISSUES_TOKEN")
+    if token:
+        req.add_unredirected_header("Authorization", "Bearer " + token)
     with urlopen(req, timeout=20) as r:
         return json.loads(r.read(700000).decode("utf-8"))
 
